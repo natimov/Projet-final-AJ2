@@ -19,6 +19,7 @@ func CreatePrestation(c *gin.Context) {
 		Lieu              string  `json:"lieu"`
 		ImageIllustration string  `json:"image_illustration"`
 		Statut            string  `json:"statut"`
+		CategorieID       uint    `json:"categorie_id"`
 	}
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Requête invalide"})
@@ -36,6 +37,7 @@ func CreatePrestation(c *gin.Context) {
 		Lieu:              input.Lieu,
 		ImageIllustration: input.ImageIllustration,
 		Statut:            input.Statut,
+		CategorieID:       input.CategorieID,
 	}
 
 	result := database.DB.Create(&prestation)
@@ -88,6 +90,7 @@ func UpdatePrestation(c *gin.Context) {
 		Lieu              string  `json:"lieu"`
 		ImageIllustration string  `json:"image_illustration"`
 		Statut            string  `json:"statut"`
+		CategorieID       *uint   `json:"categorie_id"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -104,6 +107,9 @@ func UpdatePrestation(c *gin.Context) {
 	prestation.Lieu = input.Lieu
 	prestation.ImageIllustration = input.ImageIllustration
 	prestation.Statut = input.Statut
+	if input.CategorieID != nil {
+		prestation.CategorieID = *input.CategorieID
+	}
 
 	database.DB.Save(&prestation)
 	c.JSON(http.StatusOK, prestation)

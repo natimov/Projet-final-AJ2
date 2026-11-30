@@ -135,7 +135,7 @@
   margin-top: 0.45rem;
 }
 
-.particular-page .p-card a,
+.particular-page .p-card a:not(.p-button),
 .particular-page .p-back {
   color: var(--pc-green);
   padding: 0;
@@ -317,6 +317,10 @@
 .particular-page .p-details summary {
   cursor: pointer;
   color: var(--pc-green);
+}
+
+.particular-page .fc-event {
+  cursor: pointer;
 }
 
 .particular-page .p-details summary > * {

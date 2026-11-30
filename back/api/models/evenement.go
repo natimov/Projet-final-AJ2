@@ -9,4 +9,6 @@ type Evenement struct {
 	DateDebut string `json:"date_debut"`
 	DateFin   string `json:"date_fin"`
 	Lieu      string `json:"lieu"`
+	Public    bool   `json:"public" gorm:"default:false"`
+	NombrePlaces int `json:"nombre_places"`
 }

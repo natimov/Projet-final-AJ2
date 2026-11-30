@@ -32,6 +32,24 @@ const router = createRouter({
       component: RegisterView,
     },
     {
+      path: '/profil',
+      name: 'profile',
+      component: () => import('../views/ProfileView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/annonces',
+      name: 'listings',
+      component: () => import('../views/AnnoncesView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/check/depots',
+      name: 'check-deposits',
+      component: () => import('../views/CheckDepotsView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/espace-particulier',
       name: 'particular-space',
       component: () => import('../views/ParticulierView.vue'),
@@ -61,11 +79,21 @@ const router = createRouter({
   ],
 })
 router.beforeEach((to) => {
+  if (to.meta.requiresAuth && !useAuthStore().user) {
+    return { path: '/login', query: { redirect: to.fullPath } }
+  }
+
+  if (to.name === 'particular-space' && to.query.section === 'profile') {
+    return { name: 'profile' }
+  }
   if (to.meta.requiresRole) {
     const authStore = useAuthStore()
 
     if (!authStore.user) {
-      return { path: '/login', query: { redirect: to.fullPath } }
+      if (to.name !== 'particular-space') {
+        return { path: '/login', query: { redirect: to.fullPath } }
+      }
+      return
     }
 
     if (authStore.user.role !== to.meta.requiresRole) {
