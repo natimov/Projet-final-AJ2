@@ -13,8 +13,10 @@
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
+    "@fullcalendar/vue3": "^7.1.5",
     "@vueuse/core": "^15.0.0",
     "pinia": "^4.0.2",
+    "temporal-polyfill": "^1.0.8",
     "vue": "^3.5.40",
     "vue-i18n": "^11.4.13",
     "vue-router": "^5.2.0"

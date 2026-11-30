@@ -8,6 +8,9 @@ const props = defineProps({
   token: { type: String, default: null },
   bookings: { type: Array, required: true },
   saveBookings: { type: Function, required: true },
+  changeReservation: { type: Function, required: true },
+  reservationsLoading: Boolean,
+  reservationsError: Boolean,
 })
 const { t, n, d } = useI18n()
 const kinds = ['workshop', 'training', 'event', 'service']
@@ -29,6 +32,7 @@ const kind = ref('')
 const feedback = ref('')
 const storageError = ref(false)
 const paymentPreview = ref(null)
+const saving = ref(false)
 
 function title(activity) {
   return activity.titleKey ? t('particular.catalogue.samples.' + activity.titleKey) : activity.title
@@ -81,28 +85,28 @@ watch([() => props.demo, () => props.token, reload], async ([demo, token], _, on
   const controller = new AbortController()
   onCleanup(() => controller.abort())
 
-  const results = await Promise.allSettled(['prestations', 'evenements', 'categories-prestation']
+  const results = await Promise.allSettled(['catalogue', 'evenements-publics']
     .map((path) => read(path, token, controller.signal)))
   if (controller.signal.aborted) return
 
-  const [offerings, events, categories] = results.map((result) => (
+  const [offerings, events] = results.map((result) => (
     result.status === 'fulfilled' ? result.value : { state: 'error' }
   ))
-  const categoryNames = new Map((categories.data || []).map((item) => [item.ID, item.libelle]))
   const offeringsList = (offerings.data || [])
     .filter((item) => ['publie', 'publiee', 'published'].includes(label(item.statut)))
     .map((item) => {
-      const category = item.categorie?.libelle || categoryNames.get(item.categorie_id)
+      const category = item.categorie?.libelle
       return {
-        id: 'offering-' + item.ID, title: item.nom, description: item.description, category,
+        id: 'offering-' + item.ID, source: 'offering', sourceId: item.ID, title: item.nom, description: item.description, category,
         kind: offeringKind(category), startsAt: item.date, location: item.lieu, duration: item.duree,
         seats: item.nombre_places, price: item.prix,
       }
     })
 
   activities.value = [...offeringsList, ...(events.data || []).map((item) => ({
-    id: 'event-' + item.ID, kind: 'event', title: item.titre, category: item.type,
+    id: 'event-' + item.ID, source: 'event', sourceId: item.ID, kind: 'event', title: item.titre, category: item.type,
     startsAt: item.date_debut, endsAt: item.date_fin, location: item.lieu,
+    seats: item.nombre_places, price: 0,
   }))]
   const states = [offerings.state, events.state]
   const blocked = states.includes('error') ? 'error' : 'restricted'
@@ -144,6 +148,19 @@ function toggleBooking(activity) {
     feedback.value = booked ? 'demoCancelled' : 'demoBooked'
   }
 }
+
+async function reserve(activity) {
+  saving.value = true
+  feedback.value = ''
+  try {
+    await props.changeReservation(activity, props.bookings.find((item) => item.id === activity.id))
+    feedback.value = 'reservationSaved'
+  } catch (error) {
+    feedback.value = error.message === 'Activité complète' ? 'full' : error.message === 'Vous avez déjà réservé' ? 'alreadyBooked' : 'reservationError'
+  } finally {
+    saving.value = false
+  }
+}
 </script>
 
 <template>
@@ -170,6 +187,7 @@ function toggleBooking(activity) {
 
     <p v-if="storageError" class="p-notice" role="alert">{{ t('particular.storageError') }}</p>
     <p v-if="feedback" class="p-notice" role="status">{{ t('particular.catalogue.' + feedback) }}</p>
+    <p v-if="!demo && reservationsError" class="p-notice" role="alert">{{ t('particular.catalogue.reservationsError') }}</p>
     <ul v-if="visible.length" class="p-rows">
       <li v-for="activity in visible" :key="activity.id">
         <details class="p-card p-details">
@@ -208,7 +226,12 @@ function toggleBooking(activity) {
               </button>
             </div>
           </template>
-          <p v-else class="p-notice">{{ t('particular.catalogue.bookingUnavailable') }}</p>
+          <div v-else-if="activity.price === 0 || isBooked(activity.id)" class="p-actions">
+            <button class="p-button" type="button" :disabled="saving || reservationsLoading || reservationsError" @click="reserve(activity)">
+              {{ t(isBooked(activity.id) ? 'particular.catalogue.cancelBooking' : 'particular.catalogue.book') }}
+            </button>
+          </div>
+          <p v-else class="p-notice">{{ t('particular.catalogue.paymentUnavailable') }}</p>
         </details>
       </li>
     </ul>

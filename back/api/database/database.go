@@ -17,7 +17,7 @@ func Connect() {
 		log.Fatal("Erreur de connexion à la base de données : ", err)
 	}
 
-	database.AutoMigrate(&models.User{}, &models.Prestation{}, &models.CategoriePrestation{}, &models.Evenement{})
+	database.AutoMigrate(&models.User{}, &models.Prestation{}, &models.CategoriePrestation{}, &models.Evenement{}, &models.Annonce{}, &models.Depot{}, &models.Conseil{}, &models.FavoriConseil{}, &models.Reservation{})
 
 	DB = database
 }

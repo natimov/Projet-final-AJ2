@@ -16,6 +16,8 @@ func CreateEvenement(c *gin.Context) {
 		DateDebut string `json:"date_debut"`
 		DateFin   string `json:"date_fin"`
 		Lieu      string `json:"lieu"`
+		Public bool `json:"public"`
+		NombrePlaces int `json:"nombre_places"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -29,6 +31,8 @@ func CreateEvenement(c *gin.Context) {
 		DateDebut: input.DateDebut,
 		DateFin:   input.DateFin,
 		Lieu:      input.Lieu,
+		Public: input.Public,
+		NombrePlaces: input.NombrePlaces,
 	}
 
 	result := database.DB.Create(&evenement)

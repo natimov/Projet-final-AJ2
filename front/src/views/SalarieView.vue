@@ -133,7 +133,6 @@ onMounted(() => {
             <p v-if="api.loading && ['training', 'planning'].includes(section)" class="e-notice" role="status">{{ t('employee.loading') }}</p>
             <div v-else-if="api.error && ['training', 'planning'].includes(section)" class="e-notice" role="status"><p>{{ t('employee.api.' + api.error) }}</p><button class="e-button e-secondary" type="button" @click="refresh++">{{ t('employee.retry') }}</button></div>
             <p v-else-if="['training', 'planning'].includes(section)" class="e-notice">{{ t('employee.api.generalList') }}</p>
-            <p v-if="section === 'advice'" class="e-notice" role="status">{{ t('employee.api.unavailableSection') }}</p>
             <FormationsSalarie v-if="section === 'training'" :items="trainings" :events="events" :remote-unavailable="Boolean(api.error || api.loading)" :save-items="(items) => saveItems('trainings', items)" />
             <PlanningSalarie v-if="section === 'planning'" :events="events" :trainings="trainings" :remote-unavailable="Boolean(api.error || api.loading)" :save-items="(items) => saveItems('events', items)" />
             <ConseilsSalarie v-if="section === 'advice'" :items="drafts.advice" :author="author" :save-items="(items) => saveItems('advice', items)" />
