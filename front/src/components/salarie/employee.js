@@ -8,12 +8,13 @@ export function dateAfter(days, hour = '10:00') {
 }
 
 export function dateLabel(value, locale, includeTime = true) {
-  if (!value) return '—'
+  if (!value) return '-'
   const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat(locale, includeTime
-    ? { dateStyle: 'medium', timeStyle: 'short' }
-    : { dateStyle: 'medium' }).format(date)
+  if (Number.isNaN(date.getTime())) return '-'
+  return new Intl.DateTimeFormat(
+    locale,
+    includeTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' },
+  ).format(date)
 }
 
 export function endOfTraining(training) {
@@ -29,10 +30,13 @@ export function isConflict(start, end, events, trainings, ignoreId = '') {
   const endTime = new Date(end).getTime()
   const intervals = [
     ...events.filter((item) => item.id !== ignoreId).map((item) => [item.start, item.end]),
-    ...trainings.filter((item) => item.id !== ignoreId && trainingStatus(item) === 'published')
+    ...trainings
+      .filter((item) => item.id !== ignoreId && trainingStatus(item) === 'published')
       .map((item) => [item.start, endOfTraining(item)]),
   ]
-  return intervals.some(([from, to]) => startTime < new Date(to).getTime() && endTime > new Date(from).getTime())
+  return intervals.some(
+    ([from, to]) => startTime < new Date(to).getTime() && endTime > new Date(from).getTime(),
+  )
 }
 
 export function useEmployeeDrafts(scope) {
@@ -40,17 +44,25 @@ export function useEmployeeDrafts(scope) {
   const storageError = ref(false)
   const key = () => 'upcycleconnect:employee:drafts:' + encodeURIComponent(scope())
 
-  watch(scope, (value) => {
-    data.value = { trainings: [], events: [], advice: [] }
-    storageError.value = false
-    if (!value) return
-    try {
-      const stored = JSON.parse(localStorage.getItem(key()))
-      if (stored && ['trainings', 'events', 'advice'].every((item) => Array.isArray(stored[item]))) data.value = stored
-    } catch {
-      storageError.value = true
-    }
-  }, { immediate: true })
+  watch(
+    scope,
+    (value) => {
+      data.value = { trainings: [], events: [], advice: [] }
+      storageError.value = false
+      if (!value) return
+      try {
+        const stored = JSON.parse(localStorage.getItem(key()))
+        if (
+          stored &&
+          ['trainings', 'events', 'advice'].every((item) => Array.isArray(stored[item]))
+        )
+          data.value = stored
+      } catch {
+        storageError.value = true
+      }
+    },
+    { immediate: true },
+  )
 
   function save(name, items) {
     if (!scope()) return false
@@ -70,7 +82,10 @@ export function useEmployeeDrafts(scope) {
 }
 
 export function newId() {
-  return globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2)
+  return (
+    globalThis.crypto?.randomUUID?.() ||
+    Date.now().toString(36) + Math.random().toString(36).slice(2)
+  )
 }
 
 export function readImage(event, callback, onError) {

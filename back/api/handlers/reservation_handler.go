@@ -17,7 +17,7 @@ import (
 func GetMesReservations(c *gin.Context) {
 	utilisateur := c.MustGet("user").(models.User)
 	reservations := []models.Reservation{}
-	if err := database.DB.Where("utilisateur_id = ? AND statut = ?", utilisateur.ID, "confirmed").Find(&reservations).Error; err != nil {
+	if err := database.DB.Where("utilisateur_id = ? AND statut IN ?", utilisateur.ID, []string{"confirmed", "waiting"}).Find(&reservations).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de charger les réservations"})
 		return
 	}
@@ -43,6 +43,8 @@ func GetMesReservations(c *gin.Context) {
 }
 
 func CreateReservation(c *gin.Context) {
+	activitesMutex.Lock()
+	defer activitesMutex.Unlock()
 	utilisateur := c.MustGet("user").(models.User)
 	var donnees struct {
 		Type       string `json:"type"`
@@ -63,6 +65,12 @@ func CreateReservation(c *gin.Context) {
 			if prestation.Prix != 0 {
 				return errors.New("paiement")
 			}
+			if prestation.AnimateurID != 0 {
+				debut, err := time.ParseInLocation("2006-01-02T15:04", prestation.Date, time.Local)
+				if err != nil || !debut.After(time.Now()) {
+					return errors.New("terminee")
+				}
+			}
 			places = prestation.NombrePlaces
 		} else {
 			var evenement models.Evenement
@@ -80,18 +88,25 @@ func CreateReservation(c *gin.Context) {
 		if recherche.Error != nil && !errors.Is(recherche.Error, gorm.ErrRecordNotFound) {
 			return recherche.Error
 		}
-		if recherche.Error == nil && existante.Statut == "confirmed" {
+		if recherche.Error == nil && contient([]string{"confirmed", "waiting"}, existante.Statut) {
 			return errors.New("doublon")
 		}
-		if places <= 0 || nombre >= int64(places) {
+		if places <= 0 {
 			return errors.New("complet")
 		}
+		statut := "confirmed"
+		var confirmee *time.Time
 		maintenant := time.Now()
+		if nombre >= int64(places) {
+			statut = "waiting"
+		} else {
+			confirmee = &maintenant
+		}
 		if recherche.Error == nil {
 			reservation = existante
-			return tx.Model(&reservation).Updates(map[string]interface{}{"statut": "confirmed", "confirmee_le": maintenant}).Error
+			return tx.Model(&reservation).Updates(map[string]interface{}{"statut": statut, "confirmee_le": confirmee}).Error
 		}
-		reservation = models.Reservation{UtilisateurID: utilisateur.ID, TypeActivite: donnees.Type, ActiviteID: donnees.ActiviteID, Statut: "confirmed", ConfirmeeLe: &maintenant}
+		reservation = models.Reservation{UtilisateurID: utilisateur.ID, TypeActivite: donnees.Type, ActiviteID: donnees.ActiviteID, Statut: statut, ConfirmeeLe: confirmee}
 		return tx.Create(&reservation).Error
 	})
 	if err != nil {
@@ -104,6 +119,8 @@ func CreateReservation(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"error": "Activité complète"})
 		case "paiement":
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Paiement indisponible"})
+		case "terminee":
+			c.JSON(http.StatusConflict, gin.H{"error": "Les inscriptions à cette activité sont terminées"})
 		default:
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de réserver"})
 		}
@@ -113,22 +130,52 @@ func CreateReservation(c *gin.Context) {
 }
 
 func CancelReservation(c *gin.Context) {
+	activitesMutex.Lock()
+	defer activitesMutex.Unlock()
 	utilisateur := c.MustGet("user").(models.User)
 	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
 	if err != nil || id == 0 {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Réservation introuvable"})
 		return
 	}
-	resultat := database.DB.Model(&models.Reservation{}).
-		Where("id = ? AND utilisateur_id = ? AND statut = ?", id, utilisateur.ID, "confirmed").
-		Update("statut", "cancelled")
-	if resultat.Error != nil {
+	var promue models.Reservation
+	err = database.DB.Transaction(func(tx *gorm.DB) error {
+		var reservation models.Reservation
+		if err := tx.Where("id = ? AND utilisateur_id = ? AND statut IN ?", id, utilisateur.ID, []string{"confirmed", "waiting"}).First(&reservation).Error; err != nil {
+			return err
+		}
+		etaitConfirmee := reservation.Statut == "confirmed"
+		if err := tx.Model(&reservation).Update("statut", "cancelled").Error; err != nil {
+			return err
+		}
+		if !etaitConfirmee {
+			return nil
+		}
+		var suivante models.Reservation
+		err := tx.Where("type_activite = ? AND activite_id = ? AND statut = ?", reservation.TypeActivite, reservation.ActiviteID, "waiting").Order("updated_at asc, id asc").First(&suivante).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		maintenant := time.Now()
+		if err := tx.Model(&suivante).Updates(map[string]interface{}{"statut": "confirmed", "confirmee_le": maintenant}).Error; err != nil {
+			return err
+		}
+		promue = suivante
+		return nil
+	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Réservation introuvable"})
+		return
+	}
+	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible d'annuler la réservation"})
 		return
 	}
-	if resultat.RowsAffected == 0 {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Réservation introuvable"})
-		return
+	if promue.ID != 0 {
+		notifier(promue.UtilisateurID, "promotion:"+strconv.Itoa(int(promue.ID))+":"+time.Now().Format(time.RFC3339Nano), "Une place s'est libérée : votre inscription est confirmée.")
 	}
 	c.Status(http.StatusNoContent)
 }

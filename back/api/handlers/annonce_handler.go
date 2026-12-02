@@ -126,7 +126,7 @@ func GetAnnoncesPubliees(c *gin.Context) {
 
 func CreateAnnonce(c *gin.Context) {
 	utilisateur := c.MustGet("user").(models.User)
-	if utilisateur.Role != "particulier" {
+	if utilisateur.Role != "particulier" && utilisateur.Role != "admin" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Accès réservé aux particuliers"})
 		return
 	}

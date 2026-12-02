@@ -1,4 +1,3 @@
-
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -21,7 +20,9 @@ const router = useRouter()
 const canDemo = import.meta.env.DEV
 const demo = computed(() => canDemo && route.query.demo === '1')
 const sections = ['overview', 'listings', 'deposits', 'advice', 'catalogue', 'planning', 'score']
-const section = computed(() => sections.includes(route.query.section) ? route.query.section : 'overview')
+const section = computed(() =>
+  sections.includes(route.query.section) ? route.query.section : 'overview',
+)
 const account = computed(() => auth.user || {})
 const accountKey = computed(() => account.value.ID ?? account.value.id ?? account.value.email)
 const workspaceKey = computed(() => [accountKey.value, demo.value ? 'demo' : 'drafts'].join(':'))
@@ -30,7 +31,7 @@ const reservations = ref([])
 const reservationsLoading = ref(false)
 const reservationsError = ref(false)
 let reservationsRequest = 0
-const visibleBookings = computed(() => demo.value ? bookings.value : reservations.value)
+const visibleBookings = computed(() => (demo.value ? bookings.value : reservations.value))
 const { value: tutorialSeen, save: saveTutorial } = useLocalValue(accountKey, 'tutorial', false)
 const tutorial = ref(null)
 const content = ref(null)
@@ -44,13 +45,16 @@ async function loadReservations() {
   reservationsLoading.value = true
   reservationsError.value = false
   try {
-    const response = await fetch('/api/reservations', { headers: { Authorization: 'Bearer ' + token } })
+    const response = await fetch('/api/reservations', {
+      headers: { Authorization: 'Bearer ' + token },
+    })
     if (!response.ok) throw new Error()
     const items = await response.json()
     if (request !== reservationsRequest || token !== auth.token) return
     reservations.value = items.map((item) => ({
       id: item.type + '-' + item.activite_id,
       reservationId: item.id,
+      status: item.statut,
       title: item.titre,
       description: item.description,
       startsAt: item.date,
@@ -69,22 +73,30 @@ async function changeReservation(activity, booking) {
   const response = await fetch('/api/reservations' + (booking ? '/' + booking.reservationId : ''), {
     method: booking ? 'DELETE' : 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth.token },
-    body: booking ? undefined : JSON.stringify({ type: activity.source, activite_id: activity.sourceId }),
+    body: booking
+      ? undefined
+      : JSON.stringify({ type: activity.source, activite_id: activity.sourceId }),
   })
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
     throw new Error(data.error || '')
   }
+  const result = booking ? null : await response.json()
   await loadReservations()
+  return result
 }
 
-watch([() => auth.token, demo, section], () => {
-  reservationsRequest++
-  reservations.value = []
-  reservationsError.value = false
-  reservationsLoading.value = false
-  if (!demo.value && ['catalogue', 'planning'].includes(section.value)) loadReservations()
-}, { immediate: true })
+watch(
+  [() => auth.token, demo, section],
+  () => {
+    reservationsRequest++
+    reservations.value = []
+    reservationsError.value = false
+    reservationsLoading.value = false
+    if (!demo.value && ['catalogue', 'planning'].includes(section.value)) loadReservations()
+  },
+  { immediate: true },
+)
 
 async function finishTutorial() {
   accountError.value = false
@@ -114,7 +126,10 @@ watch(section, async () => {
       <div class="p-card">
         <p>{{ t('employee.accessDenied') }}</p>
         <div class="p-actions">
-          <RouterLink class="p-button" :to="{ path: '/login', query: { redirect: route.fullPath } }">
+          <RouterLink
+            class="p-button"
+            :to="{ path: '/login', query: { redirect: route.fullPath } }"
+          >
             {{ t('employee.employeeLogin') }}
           </RouterLink>
         </div>
@@ -126,7 +141,9 @@ watch(section, async () => {
       <header class="particular-heading">
         <div>
           <p>{{ t('spaces.particular') }}</p>
-          <h1>{{ t('particular.greeting', { name: account.prenom || t('particular.member') }) }}</h1>
+          <h1>
+            {{ t('particular.greeting', { name: account.prenom || t('particular.member') }) }}
+          </h1>
         </div>
         <button type="button" class="p-button p-secondary" @click="tutorial?.open()">
           {{ t('particular.tutorial.open') }}
@@ -134,7 +151,9 @@ watch(section, async () => {
       </header>
 
       <div v-if="canDemo" class="p-demo">
-        <p v-if="demo"><strong>{{ t('particular.demoTitle') }}</strong> {{ t('particular.demoText') }}</p>
+        <p v-if="demo">
+          <strong>{{ t('particular.demoTitle') }}</strong> {{ t('particular.demoText') }}
+        </p>
         <button type="button" class="p-button p-secondary" :aria-pressed="demo" @click="setDemo">
           {{ t(demo ? 'particular.exitDemo' : 'particular.startDemo') }}
         </button>
@@ -142,21 +161,40 @@ watch(section, async () => {
 
       <div class="particular-layout">
         <nav class="p-navigation" :aria-label="t('spaces.particular')">
-          <RouterLink v-for="item in sections" :key="item"
-            :to="{ name: 'particular-space', query: { section: item === 'overview' ? undefined : item, demo: demo ? '1' : undefined } }"
+          <RouterLink
+            v-for="item in sections"
+            :key="item"
+            :to="{
+              name: 'particular-space',
+              query: {
+                section: item === 'overview' ? undefined : item,
+                demo: demo ? '1' : undefined,
+              },
+            }"
             :aria-current="section === item ? 'page' : null"
-            :class="{ 'p-current': section === item }">
+            :class="{ 'p-current': section === item }"
+          >
             {{ t('particular.sections.' + item) }}
           </RouterLink>
         </nav>
 
-        <section ref="content" tabindex="-1" class="p-section" aria-labelledby="particular-section-heading">
+        <section
+          ref="content"
+          tabindex="-1"
+          class="p-section"
+          aria-labelledby="particular-section-heading"
+        >
           <h2 id="particular-section-heading">{{ t('particular.sections.' + section) }}</h2>
 
           <ul v-if="section === 'overview'" class="p-overview p-grid">
             <li v-for="item in sections.slice(1)" :key="item" class="p-card">
               <h3>
-                <RouterLink :to="{ name: 'particular-space', query: { section: item, demo: demo ? '1' : undefined } }">
+                <RouterLink
+                  :to="{
+                    name: 'particular-space',
+                    query: { section: item, demo: demo ? '1' : undefined },
+                  }"
+                >
                   {{ t('particular.sections.' + item) }}
                 </RouterLink>
               </h3>
@@ -169,21 +207,31 @@ watch(section, async () => {
           <ParticularAdvice v-else-if="section === 'advice'" :key="workspaceKey" />
           <ParticularCatalogue
             v-else-if="section === 'catalogue'"
-            :demo="demo" :token="auth.token" :bookings="visibleBookings"
-            :save-bookings="saveBookings" :change-reservation="changeReservation"
-            :reservations-loading="reservationsLoading" :reservations-error="reservationsError"
+            :demo="demo"
+            :token="auth.token"
+            :bookings="visibleBookings"
+            :save-bookings="saveBookings"
+            :change-reservation="changeReservation"
+            :reservations-loading="reservationsLoading"
+            :reservations-error="reservationsError"
           />
-          <ParticularPlanning v-else-if="section === 'planning'" :demo="demo" :bookings="visibleBookings" :loading="reservationsLoading" :error="reservationsError" />
+          <ParticularPlanning
+            v-else-if="section === 'planning'"
+            :demo="demo"
+            :bookings="visibleBookings.filter((item) => item.status !== 'waiting')"
+            :loading="reservationsLoading"
+            :error="reservationsError"
+          />
 
           <ParticularScore v-else-if="section === 'score'" />
-
         </section>
       </div>
 
       <p v-if="storageError" role="alert" class="p-notice">{{ t('particular.storageError') }}</p>
       <p v-if="accountError" role="alert" class="p-notice">{{ t('particular.accountError') }}</p>
       <ParticularTutorial
-        :key="accountKey" ref="tutorial"
+        :key="accountKey"
+        ref="tutorial"
         :first-visit="!tutorialSeen && !account.tutoriel_vu"
         @finished="finishTutorial"
       />

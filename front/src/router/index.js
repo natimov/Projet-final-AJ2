@@ -66,6 +66,17 @@ const router = createRouter({
       component: () => import('../views/SalarieView.vue'),
     },
     {
+      path: '/notifications',
+      name: 'notifications',
+      redirect: '/',
+    },
+    {
+      path: '/forum',
+      name: 'forum',
+      component: () => import('../views/ForumView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/admin',
       name: 'admin-home',
       component: AdminUsersView,
@@ -86,6 +97,13 @@ router.beforeEach((to) => {
   if (to.name === 'particular-space' && to.query.section === 'profile') {
     return { name: 'profile' }
   }
+  if (to.name === 'employee-space') {
+    const authStore = useAuthStore()
+
+    if (authStore.user && authStore.user.role !== 'salarie' && authStore.user.role !== 'admin') {
+      return { path: '/' }
+    }
+  }
   if (to.meta.requiresRole) {
     const authStore = useAuthStore()
 
@@ -96,7 +114,7 @@ router.beforeEach((to) => {
       return
     }
 
-    if (authStore.user.role !== to.meta.requiresRole) {
+    if (authStore.user.role !== to.meta.requiresRole && authStore.user.role !== 'admin') {
       return { path: '/' }
     }
   }

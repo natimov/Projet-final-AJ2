@@ -1,9 +1,11 @@
 package handlers
 
 import (
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
@@ -12,7 +14,15 @@ import (
 	"meridian/back/api/models"
 )
 
+func publierConseilsPrevus() error {
+	return database.DB.Model(&models.Conseil{}).Where("statut = ? AND date_publication <= ?", "scheduled", time.Now()).Update("statut", "published").Error
+}
+
 func GetConseils(c *gin.Context) {
+	if publierConseilsPrevus() != nil {
+		c.JSON(500, gin.H{"error": "Impossible de charger les conseils"})
+		return
+	}
 	conseils := []models.Conseil{}
 	if err := database.DB.Where("statut = ?", "published").Order("created_at desc").Find(&conseils).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de charger les conseils"})
@@ -22,9 +32,17 @@ func GetConseils(c *gin.Context) {
 }
 
 func GetMesConseils(c *gin.Context) {
+	if publierConseilsPrevus() != nil {
+		c.JSON(500, gin.H{"error": "Impossible de charger les conseils"})
+		return
+	}
 	utilisateur := c.MustGet("user").(models.User)
+	if utilisateur.Role != "admin" && utilisateur.Role != "salarie" {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Accès réservé aux salariés"})
+		return
+	}
 	conseils := []models.Conseil{}
-	if err := database.DB.Where("auteur_id = ?", utilisateur.ID).Order("created_at desc").Find(&conseils).Error; err != nil {
+	if err := database.DB.Order("created_at desc").Find(&conseils).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de charger les conseils"})
 		return
 	}
@@ -33,19 +51,21 @@ func GetMesConseils(c *gin.Context) {
 
 func EnregistrerConseil(c *gin.Context) {
 	utilisateur := c.MustGet("user").(models.User)
-	if utilisateur.Role != "admin" && !utilisateur.EstAnimateurFormateur {
+	if utilisateur.Role != "admin" && utilisateur.Role != "salarie" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Publication réservée aux animateurs et formateurs"})
 		return
 	}
 	var donnees struct {
-		Titre     string `json:"title"`
-		Contenu   string `json:"content"`
-		Categorie string `json:"category"`
-		MotsCles  string `json:"keywords"`
-		Image     string `json:"image"`
-		Statut    string `json:"status"`
+		Titre           string     `json:"title"`
+		Contenu         string     `json:"content"`
+		Categorie       string     `json:"category"`
+		MotsCles        string     `json:"keywords"`
+		Image           string     `json:"image"`
+		Images          []string   `json:"images"`
+		Statut          string     `json:"status"`
+		DatePublication *time.Time `json:"published_at"`
 	}
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1024*1024)
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 3*1024*1024)
 	if err := c.ShouldBindJSON(&donnees); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Données invalides"})
 		return
@@ -63,24 +83,61 @@ func EnregistrerConseil(c *gin.Context) {
 	if donnees.Titre == "" || utf8.RuneCountInString(donnees.Titre) > 120 ||
 		donnees.Contenu == "" || utf8.RuneCountInString(donnees.Contenu) > 20000 ||
 		utf8.RuneCountInString(donnees.MotsCles) > 200 ||
-		!contient([]string{"draft", "published"}, donnees.Statut) ||
+		!contient([]string{"draft", "published", "scheduled"}, donnees.Statut) ||
 		!contient([]string{"wood", "metal", "textile", "plastic", "decoration", "repair", "tutorials", "tips", "news"}, donnees.Categorie) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Conseil invalide"})
 		return
+	}
+	if donnees.Images == nil && donnees.Image != "" {
+		donnees.Images = []string{donnees.Image}
+	}
+	if len(donnees.Images) > 3 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Trois images maximum"})
+		return
+	}
+	for _, image := range donnees.Images {
+		if !photoValide(image) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Image invalide"})
+			return
+		}
 	}
 	if donnees.Image != "" && !photoValide(donnees.Image) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Image invalide"})
 		return
 	}
+	if donnees.Statut == "scheduled" && (donnees.DatePublication == nil || !donnees.DatePublication.After(time.Now())) {
+		c.JSON(400, gin.H{"error": "La date de publication doit être à venir"})
+		return
+	}
+	var existant models.Conseil
+	if c.Request.Method == http.MethodPut {
+		query := database.DB.Where("id = ? AND statut IN ?", c.Param("id"), []string{"draft", "published", "scheduled", "archived"})
+		if query.First(&existant).Error != nil {
+			c.JSON(404, gin.H{"error": "Conseil introuvable"})
+			return
+		}
+	}
+	if donnees.Statut == "published" {
+		if existant.Statut == "published" && existant.DatePublication != nil {
+			donnees.DatePublication = existant.DatePublication
+		} else {
+			maintenant := time.Now()
+			donnees.DatePublication = &maintenant
+		}
+	} else if donnees.Statut == "draft" {
+		donnees.DatePublication = nil
+	}
 	conseil := models.Conseil{
-		Titre:     donnees.Titre,
-		Contenu:   donnees.Contenu,
-		Categorie: donnees.Categorie,
-		MotsCles:  donnees.MotsCles,
-		Image:     donnees.Image,
-		AuteurID:  utilisateur.ID,
-		Auteur:    strings.TrimSpace(utilisateur.Prenom + " " + utilisateur.Nom),
-		Statut:    donnees.Statut,
+		Titre:           donnees.Titre,
+		Contenu:         donnees.Contenu,
+		Categorie:       donnees.Categorie,
+		MotsCles:        donnees.MotsCles,
+		Image:           donnees.Image,
+		Images:          donnees.Images,
+		AuteurID:        utilisateur.ID,
+		Auteur:          strings.TrimSpace(utilisateur.Prenom + " " + utilisateur.Nom),
+		Statut:          donnees.Statut,
+		DatePublication: donnees.DatePublication,
 	}
 	if c.Request.Method == http.MethodPut {
 		id, err := strconv.ParseUint(c.Param("id"), 10, 32)
@@ -88,12 +145,17 @@ func EnregistrerConseil(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Conseil introuvable"})
 			return
 		}
+		images, err := json.Marshal(conseil.Images)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Images invalides"})
+			return
+		}
 		modifications := map[string]interface{}{
 			"titre": conseil.Titre, "contenu": conseil.Contenu, "categorie": conseil.Categorie,
-			"mots_cles": conseil.MotsCles, "image": conseil.Image, "statut": conseil.Statut,
+			"mots_cles": conseil.MotsCles, "image": conseil.Image, "images": string(images), "statut": conseil.Statut, "date_publication": conseil.DatePublication,
 		}
 		resultat := database.DB.Model(&models.Conseil{}).
-			Where("id = ? AND auteur_id = ? AND statut = ?", id, utilisateur.ID, "draft").
+			Where("id = ? AND auteur_id = ? AND statut IN ?", id, existant.AuteurID, []string{"draft", "published", "scheduled", "archived"}).
 			Updates(modifications)
 		if resultat.Error != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de modifier le conseil"})
@@ -103,7 +165,7 @@ func EnregistrerConseil(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Brouillon introuvable"})
 			return
 		}
-		if err := database.DB.Where("auteur_id = ?", utilisateur.ID).First(&conseil, id).Error; err != nil {
+		if err := database.DB.Where("auteur_id = ?", existant.AuteurID).First(&conseil, id).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de charger le conseil"})
 			return
 		}
@@ -119,7 +181,7 @@ func EnregistrerConseil(c *gin.Context) {
 
 func SupprimerBrouillonConseil(c *gin.Context) {
 	utilisateur := c.MustGet("user").(models.User)
-	if utilisateur.Role != "admin" && !utilisateur.EstAnimateurFormateur {
+	if utilisateur.Role != "admin" && utilisateur.Role != "salarie" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Accès réservé aux animateurs et formateurs"})
 		return
 	}
@@ -128,7 +190,8 @@ func SupprimerBrouillonConseil(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Brouillon introuvable"})
 		return
 	}
-	resultat := database.DB.Where("id = ? AND auteur_id = ? AND statut = ?", id, utilisateur.ID, "draft").Delete(&models.Conseil{})
+	query := database.DB.Where("id = ? AND statut = ?", id, "draft")
+	resultat := query.Delete(&models.Conseil{})
 	if resultat.Error != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de supprimer le brouillon"})
 		return
@@ -138,6 +201,25 @@ func SupprimerBrouillonConseil(c *gin.Context) {
 		return
 	}
 	c.Status(http.StatusNoContent)
+}
+
+func ArchiverConseil(c *gin.Context) {
+	utilisateur := c.MustGet("user").(models.User)
+	if utilisateur.Role != "admin" && utilisateur.Role != "salarie" {
+		c.JSON(403, gin.H{"error": "Accès réservé aux animateurs et formateurs"})
+		return
+	}
+	query := database.DB.Model(&models.Conseil{}).Where("id = ? AND statut IN ?", c.Param("id"), []string{"published", "scheduled"})
+	result := query.Update("statut", "archived")
+	if result.Error != nil {
+		c.JSON(500, gin.H{"error": "Impossible d'archiver le conseil"})
+		return
+	}
+	if result.RowsAffected == 0 {
+		c.JSON(404, gin.H{"error": "Conseil introuvable"})
+		return
+	}
+	c.Status(204)
 }
 
 func GetFavorisConseils(c *gin.Context) {
