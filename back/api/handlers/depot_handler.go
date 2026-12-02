@@ -75,7 +75,7 @@ func GetMesDepots(c *gin.Context) {
 
 func CreateDepot(c *gin.Context) {
 	utilisateur := c.MustGet("user").(models.User)
-	if utilisateur.Role != "particulier" {
+	if utilisateur.Role != "particulier" && utilisateur.Role != "admin" {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Accès réservé aux particuliers"})
 		return
 	}

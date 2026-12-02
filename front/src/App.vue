@@ -1,7 +1,9 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import NotificationsMenu from './components/NotificationsMenu.vue'
+import profileIcon from './assets/profile.svg'
 
 const { t, locale, availableLocales } = useI18n({ useScope: 'global' })
 
@@ -58,6 +60,7 @@ onClickOutside(profileRef, () => {
 
       <nav>
         <RouterLink to="/">{{ t('common.home') }}</RouterLink>
+        <RouterLink to="/forum">{{ t('forum.title') }}</RouterLink>
         <RouterLink to="/annonces">{{ t('particular.listings.publicTitle') }}</RouterLink>
         <RouterLink to="/espace-particulier">{{ t('common.privateSpace') }}</RouterLink>
         <RouterLink to="/espace-professionnel">{{ t('common.professionalSpace') }}</RouterLink>
@@ -74,23 +77,28 @@ onClickOutside(profileRef, () => {
             </option>
           </select>
         </label>
-                <template v-if="!authStore.user">
+        <NotificationsMenu v-if="authStore.user && authStore.token" />
+        <template v-if="!authStore.user">
           <RouterLink to="/login">{{ t('common.login') }}</RouterLink>
           <RouterLink class="register-link" to="/register">{{ t('common.register') }}</RouterLink>
         </template>
 
         <div v-else ref="profileRef" class="profile" @keydown.esc="showMenu = false">
-          <button class="profile-toggle" type="button" :aria-expanded="showMenu" aria-controls="profile-menu" @click="toggleMenu">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
-            </svg>
+          <button
+            class="profile-toggle"
+            type="button"
+            :aria-expanded="showMenu"
+            aria-controls="profile-menu"
+            @click="toggleMenu"
+          >
+            <img :src="profileIcon" width="28" height="28" alt="" />
             <span>{{ authStore.user.prenom }}</span>
           </button>
 
           <div v-if="showMenu" id="profile-menu" class="dropdown">
-            <RouterLink to="/profil" @click="showMenu = false">{{ t('particular.sections.profile') }}</RouterLink>
-            <RouterLink v-if="authStore.user.role === 'admin' || authStore.user.est_service_check" to="/check/depots" @click="showMenu = false">{{ t('particular.deposits.checkTitle') }}</RouterLink>
+            <RouterLink to="/profil" @click="showMenu = false">{{
+              t('particular.sections.profile')
+            }}</RouterLink>
             <button type="button" @click="handleLogout">{{ t('common.logout') }}</button>
           </div>
         </div>
@@ -257,54 +265,54 @@ nav a:focus-visible,
     gap: 0.75rem;
   }
 }
-  .profile {
-    position: relative;
-  }
-  .profile-toggle {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: #ffffff;
-    font-family: var(--font-body);
-    font-size: 0.85rem;
-    gap: 0.2rem;
-    cursor: pointer;
-  }
-  .profile-toggle:focus-visible,
-  .dropdown :is(a, button):focus-visible {
-    outline: 2px solid #d4e49e;
-    outline-offset: 2px;
-  }
-  .dropdown {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    margin-top: 0.5rem;
-    background-color: #ffffff;
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-    overflow: hidden;
-    z-index: 10;
-  }
-  .dropdown a,
-  .dropdown button {
-    display: block;
-    width: 100%;
-    padding: 0.6rem 1.2rem;
-    border: none;
-    background: none;
-    color: var(--color-text);
-    font-family: var(--font-body);
-    font-size: 0.85rem;
-    cursor: pointer;
-    white-space: nowrap;
-    text-align: left;
-    text-decoration: none;
-  }
-  .dropdown :is(a, button):hover {
-    background-color: #eaf0e4;
-  }
+.profile {
+  position: relative;
+}
+.profile-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  gap: 0.2rem;
+  cursor: pointer;
+}
+.profile-toggle:focus-visible,
+.dropdown :is(a, button):focus-visible {
+  outline: 2px solid #d4e49e;
+  outline-offset: 2px;
+}
+.dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 0.5rem;
+  background-color: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  overflow: hidden;
+  z-index: 10;
+}
+.dropdown a,
+.dropdown button {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 1.2rem;
+  border: none;
+  background: none;
+  color: #244b38;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: left;
+  text-decoration: none;
+}
+.dropdown :is(a, button):hover {
+  background-color: #eaf0e4;
+}
 </style>

@@ -3,6 +3,7 @@ package middlewares
 import (
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -51,6 +52,16 @@ func AuthRequired() gin.HandlerFunc {
 			return
 		}
 
+		if user.StatutCompte == "suspendu" && user.DateFinSuspension != "" {
+			fin, err := time.Parse(time.RFC3339, user.DateFinSuspension)
+			if err == nil && !fin.After(time.Now()) {
+				if err := database.DB.Model(&user).Updates(map[string]interface{}{"statut_compte": "actif", "date_fin_suspension": ""}).Error; err != nil {
+					c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de vérifier le compte"})
+					c.Abort()
+					return
+				}
+			}
+		}
 		if user.StatutCompte != "actif" {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Compte suspendu ou banni"})
 			c.Abort()

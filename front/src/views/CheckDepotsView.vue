@@ -2,7 +2,10 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/auth'
+import AdminListings from '../components/particulier/AdminListings.vue'
 import '../assets/particulier.css'
+
+defineProps({ embedded: Boolean })
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -88,9 +91,9 @@ onMounted(load)
 </script>
 
 <template>
-  <main class="particular-page">
+  <div :class="{ 'particular-page': !embedded }">
     <div class="particular-shell">
-      <h1>{{ t('particular.deposits.checkTitle') }}</h1>
+      <h1 v-if="!embedded">{{ t('particular.deposits.checkTitle') }}</h1>
       <p>{{ t('particular.deposits.checkHint') }}</p>
       <p v-if="loading" class="p-notice" role="status">{{ t('particular.deposits.loading') }}</p>
       <p v-if="error" class="p-notice" role="alert">{{ t('particular.deposits.' + error) }}</p>
@@ -160,12 +163,19 @@ onMounted(load)
             {{ t('particular.deposits.container') }} : {{ item.container }} ·
             {{ t('particular.requests.deadline') }} : {{ item.deadline }}
           </p>
-          <button v-if="item.status === 'approved'" class="p-button p-secondary" type="button" :disabled="saving" @click="confirmRecovery(item)">
+          <button
+            v-if="item.status === 'approved'"
+            class="p-button p-secondary"
+            type="button"
+            :disabled="saving"
+            @click="confirmRecovery(item)"
+          >
             {{ t('particular.deposits.markRecovered') }}
           </button>
         </li>
       </ul>
       <p v-else-if="!loading && !error" class="p-card">{{ t('particular.deposits.checkEmpty') }}</p>
+      <AdminListings v-if="!loading && !error" />
     </div>
-  </main>
+  </div>
 </template>
