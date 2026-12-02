@@ -62,7 +62,7 @@ onClickOutside(profileRef, () => {
         <RouterLink to="/espace-particulier">{{ t('common.privateSpace') }}</RouterLink>
         <RouterLink to="/espace-professionnel">{{ t('common.professionalSpace') }}</RouterLink>
         <RouterLink to="/espace-salarie">{{ t('common.employeeSpace') }}</RouterLink>
-        <RouterLink to="/admin">{{ t('common.admin') }}</RouterLink>
+        <RouterLink v-if="authStore.user?.role === 'admin'" to="/admin">{{ t('common.admin') }}</RouterLink>
       </nav>
 
       <div class="header-actions">
