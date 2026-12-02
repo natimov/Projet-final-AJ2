@@ -63,4 +63,6 @@ func setupRoutes(router *gin.Engine) {
 	router.GET("/evenements/:id", middlewares.AuthRequired(), middlewares.AdminRequired(), handlers.GetEvenement)
 	router.PUT("/evenements/:id", middlewares.AuthRequired(), middlewares.AdminRequired(), handlers.UpdateEvenement)
 	router.DELETE("/evenements/:id", middlewares.AuthRequired(), middlewares.AdminRequired(), handlers.DeleteEvenement)
+	router.PUT("/users/:id/ban", middlewares.AuthRequired(), middlewares.AdminRequired(), handlers.BanUser)
+	router.PUT("/users/:id/unban", middlewares.AuthRequired(), middlewares.AdminRequired(), handlers.UnbanUser)
 }

@@ -66,6 +66,7 @@ func CreateUser(c *gin.Context) {
 
 	c.JSON(http.StatusCreated, user)
 }
+
 func GetUsers(c *gin.Context) {
 	var users []models.User
 	query := database.DB
@@ -92,7 +93,6 @@ func GetUser(c *gin.Context) {
 	c.JSON(http.StatusOK, user)
 }
 
-
 func UpdateUser(c *gin.Context) {
 	id := c.Param("id")
 
@@ -114,9 +114,16 @@ func UpdateUser(c *gin.Context) {
 	delete(input, "id")
 	delete(input, "ID")
 
+	currentUser := c.MustGet("user").(models.User)
+	if currentUser.ID == user.ID {
+		delete(input, "role")
+		delete(input, "statut_compte")
+	}
+
 	database.DB.Model(&user).Updates(input)
 	c.JSON(http.StatusOK, user)
 }
+
 func DeleteUser(c *gin.Context) {
 	id := c.Param("id")
 
@@ -127,6 +134,70 @@ func DeleteUser(c *gin.Context) {
 		return
 	}
 
+	currentUser := c.MustGet("user").(models.User)
+	if currentUser.ID == user.ID {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Vous ne pouvez pas vous supprimer vous-même"})
+		return
+	}
+
 	database.DB.Delete(&user)
 	c.JSON(http.StatusOK, gin.H{"message": "Utilisateur supprimé"})
+}
+
+func BanUser(c *gin.Context) {
+	id := c.Param("id")
+
+	var user models.User
+	if err := database.DB.First(&user, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Utilisateur introuvable"})
+		return
+	}
+
+	currentUser := c.MustGet("user").(models.User)
+	if currentUser.ID == user.ID {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Vous ne pouvez pas vous bannir vous-même"})
+		return
+	}
+
+	var input struct {
+		Statut  string `json:"statut"`
+		Motif   string `json:"motif"`
+		DateFin string `json:"date_fin_suspension"`
+	}
+
+	if err := c.ShouldBindJSON(&input); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Requête invalide"})
+		return
+	}
+
+	if input.Statut != "banni" && input.Statut != "suspendu" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Statut invalide (banni ou suspendu)"})
+		return
+	}
+
+	database.DB.Model(&user).Updates(map[string]interface{}{
+		"statut_compte":       input.Statut,
+		"motif_suspension":    input.Motif,
+		"date_fin_suspension": input.DateFin,
+	})
+
+	c.JSON(http.StatusOK, user)
+}
+
+func UnbanUser(c *gin.Context) {
+	id := c.Param("id")
+
+	var user models.User
+	if err := database.DB.First(&user, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Utilisateur introuvable"})
+		return
+	}
+
+	database.DB.Model(&user).Updates(map[string]interface{}{
+		"statut_compte":       "actif",
+		"motif_suspension":    "",
+		"date_fin_suspension": "",
+	})
+
+	c.JSON(http.StatusOK, user)
 }

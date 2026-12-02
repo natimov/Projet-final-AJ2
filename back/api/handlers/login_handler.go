@@ -36,6 +36,10 @@ func Login(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Identifiants incorrects"})
 		return
 	}
+	if user.StatutCompte != "actif" {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Compte suspendu ou banni"})
+		return
+	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"user_id": user.ID,
