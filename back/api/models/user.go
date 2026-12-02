@@ -19,4 +19,5 @@ type User struct {
 	StatutCompte             string `json:"statut_compte" gorm:"default:actif"`
 	DateFinSuspension        string `json:"date_fin_suspension"`
 	TutorielVu               bool   `json:"tutoriel_vu" gorm:"default:false"`
+	MotifSuspension          string `json:"motif_suspension"`
 }
