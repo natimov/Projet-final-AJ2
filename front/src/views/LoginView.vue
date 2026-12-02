@@ -29,6 +29,8 @@ async function handleSubmit() {
   <div>
     <h1>{{ t('auth.loginTitle') }}</h1>
 
+    <p v-if="route.query.session === 'expired'" role="status">{{ t('auth.sessionExpired') }}</p>
+
     <form @submit.prevent="handleSubmit">
       <div>
         <label for="email">{{ t('auth.email') }}</label>

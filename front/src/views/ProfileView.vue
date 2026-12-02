@@ -19,11 +19,15 @@ const fields = computed(() => [
   [t('auth.phone'), account.value.telephone],
   [t('auth.address'), account.value.adresse],
   [t('auth.city'), account.value.ville],
-  [t('particular.statusLabel'), t('particular.accountStates.' + (
-    ['actif', 'suspendu', 'banni'].includes(account.value.statut_compte)
-      ? account.value.statut_compte
-      : 'unknown'
-  ))],
+  [
+    t('particular.statusLabel'),
+    t(
+      'particular.accountStates.' +
+        (['actif', 'suspendu', 'banni'].includes(account.value.statut_compte)
+          ? account.value.statut_compte
+          : 'unknown'),
+    ),
+  ],
 ])
 
 function editProfile() {
@@ -50,6 +54,7 @@ async function saveProfile() {
     saving.value = false
   }
 }
+
 </script>
 
 <template>
@@ -60,24 +65,37 @@ async function saveProfile() {
       </header>
 
       <form v-if="editing" class="p-card p-form" @submit.prevent="saveProfile">
-        <label>{{ t('auth.lastName') }} <input v-model.trim="form.nom" maxlength="120" required /></label>
-        <label>{{ t('auth.firstName') }} <input v-model.trim="form.prenom" maxlength="120" required /></label>
+        <label
+          >{{ t('auth.lastName') }} <input v-model.trim="form.nom" maxlength="120" required
+        /></label>
+        <label
+          >{{ t('auth.firstName') }} <input v-model.trim="form.prenom" maxlength="120" required
+        /></label>
         <label>{{ t('auth.phone') }} <input v-model.trim="form.telephone" maxlength="40" /></label>
         <label>{{ t('auth.address') }} <input v-model.trim="form.adresse" maxlength="255" /></label>
         <label>{{ t('auth.city') }} <input v-model.trim="form.ville" maxlength="120" /></label>
         <div class="p-actions p-wide">
           <button class="p-button" type="submit" :disabled="saving">{{ t('admin.save') }}</button>
-          <button class="p-button p-secondary" type="button" :disabled="saving" @click="editing = false">{{ t('admin.cancel') }}</button>
+          <button
+            class="p-button p-secondary"
+            type="button"
+            :disabled="saving"
+            @click="editing = false"
+          >
+            {{ t('admin.cancel') }}
+          </button>
         </div>
       </form>
       <template v-else>
         <dl class="p-grid p-profile">
           <div v-for="[label, value] in fields" :key="label" class="p-card">
             <dt>{{ label }}</dt>
-            <dd>{{ value || '—' }}</dd>
+            <dd>{{ value || '-' }}</dd>
           </div>
         </dl>
-        <div class="p-actions"><button class="p-button" type="button" @click="editProfile">{{ t('admin.edit') }}</button></div>
+        <div class="p-actions">
+          <button class="p-button" type="button" @click="editProfile">{{ t('admin.edit') }}</button>
+        </div>
       </template>
       <p v-if="error" role="alert" class="p-notice">{{ t('particular.accountError') }}</p>
     </div>
