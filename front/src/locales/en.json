@@ -53,6 +53,7 @@
   },
   "auth": {
     "loginTitle": "Log in",
+    "sessionExpired": "Your session has expired. Please sign in again to continue.",
     "email": "Email address",
     "password": "Password",
     "loginButton": "Log in",
@@ -80,7 +81,11 @@
     "confirmDelete": "Delete this user?",
     "loadError": "Unable to load users.",
     "saveError": "Unable to update this user.",
-    "deleteError": "Unable to delete this user."
+    "deleteError": "Unable to delete this user.",
+    "permissionTrainer": "Trainer",
+    "permissionValidator": "Approver",
+    "permissionModerator": "Moderator",
+    "permissionCheck": "Check team"
   },
   "employee": {
     "greeting": "Hello, {name}!",
@@ -106,13 +111,15 @@
       "training": "Training and workshops",
       "planning": "Schedule",
       "advice": "Tips and news",
-      "moderation": "Moderation"
+      "moderation": "Moderation",
+      "validation": "Training approval"
     },
     "descriptions": {
       "training": "Prepare sessions, follow their approval and view registrations.",
       "planning": "Review activities and organise your schedule.",
       "advice": "Write, categorise and schedule educational content.",
-      "moderation": "Review reports and see past decisions."
+      "moderation": "Review reports and see past decisions.",
+      "validation": "Review submitted training and send a decision."
     },
     "search": "Search",
     "status": "Status",
@@ -179,7 +186,7 @@
       "saveDraft": "Save draft",
       "revalidation": "Changes to this session require it to be submitted for approval again.",
       "cancelTraining": "Cancel session",
-      "registered": "registered",
+      "registered": "Registered",
       "waiting": "waiting",
       "participants": "Registrations",
       "noParticipants": "No registrations.",
@@ -189,7 +196,7 @@
       "empty": "No sessions match your search.",
       "emptyDrafts": "No local drafts match your search.",
       "registrationsUnavailable": "Registrations are not available.",
-      "submitReal": "Submission for approval unavailable",
+      "submitReal": "Send for approval",
       "refusalReason": "Reason for rejection",
       "refusalReasonUnavailable": "No reason provided.",
       "status": {
@@ -201,7 +208,13 @@
         "completed": "Completed",
         "cancelled": "Cancelled",
         "unknown": "Status unavailable"
-      }
+      },
+      "remaining": "Places remaining: {count}",
+      "registrationsError": "Unable to load registrations.",
+      "saveError": "Unable to save training. Please retry.",
+      "confirmAction": "Confirm this action?",
+      "cancelSession": "Cancel training",
+      "closeSession": "Close training"
     },
     "planning": {
       "intro": "Review your activities and avoid overlapping appointments.",
@@ -228,7 +241,8 @@
         "active": "Reminders are active on this page.",
         "denied": "Notifications are not allowed in your browser.",
         "unavailable": "Notifications are not available in this browser."
-      }
+      },
+      "saveError": "Unable to save the event."
     },
     "advice": {
       "intro": "Prepare and categorise tips and news for the community.",
@@ -248,7 +262,7 @@
       "loadError": "Unable to load your saved tips.",
       "oldLocalDrafts": "Some older drafts are still on this device. Edit and save them to keep them on the server.",
       "localDraft": "Old draft saved on this device",
-      "scheduleReal": "Scheduling unavailable",
+      "scheduleReal": "Schedule publication",
       "archive": "Archive",
       "empty": "No content matches your search.",
       "emptyDrafts": "No tips match your search.",
@@ -257,7 +271,9 @@
         "scheduled": "Scheduled",
         "published": "Published",
         "archived": "Archived"
-      }
+      },
+      "scheduleError": "Choose a future publication date.",
+      "confirmArchive": "Archive this advice?"
     },
     "moderation": {
       "view": "View",
@@ -279,6 +295,19 @@
         "advice": "Write and categorise tips and news.",
         "moderation": "Review reports and find the history of actions."
       }
+    },
+    "validation": {
+      "empty": "No training awaiting approval.",
+      "loadError": "Unable to load training.",
+      "saveError": "Unable to save the decision.",
+      "reason": "Reason for refusal",
+      "reasonRequired": "Enter a reason for refusal.",
+      "accept": "Approve and publish",
+      "refuse": "Refuse",
+      "places": "places",
+      "teamPlanning": "View employee schedules",
+      "emptyPlanning": "No events recorded.",
+      "employee": "Employee no."
     }
   },
   "spaces": {
@@ -449,7 +478,9 @@
         "eventText": "Swap ideas for transforming objects and see what the community has made.",
         "serviceTitle": "Item repair consultation",
         "serviceText": "Bring a small item to find out how it could be repaired and what tools you would need."
-      }
+      },
+      "waiting": "You are on the waiting list.",
+      "waitingSaved": "You are on the waiting list. You will be registered if a place becomes available."
     },
     "advice": {
       "unavailable": "Community tips are not available in your account yet.",
@@ -583,7 +614,7 @@
       "container": "Container and address",
       "code": "Access code",
       "barcode": "Barcode",
-      "checkTitle": "Check team — drop-offs",
+      "checkTitle": "Check team - drop-offs",
       "checkEmpty": "No requests to display.",
       "restricted": "Your account cannot access the check team space.",
       "checkFields": "To approve, enter the container, codes and deadline. To refuse, enter a reason.",
@@ -700,5 +731,69 @@
       "contracts": "My contracts",
       "invoices": "My invoices"
     }
+  },
+  "forum": {
+    "title": "Forum",
+    "error": "An error occurred.",
+    "back": "Back to discussions",
+    "locked": "Discussion locked",
+    "reason": "Reason",
+    "report": "Report",
+    "reported": "Report sent.",
+    "new": "New discussion",
+    "empty": "No discussions.",
+    "subject": "Subject",
+    "message": "Message",
+    "history": "History",
+    "noReports": "No reports.",
+    "noHistory": "No moderation actions.",
+    "decisionReason": "Reason for decision",
+    "days": "Suspension in days",
+    "lock": "Lock",
+    "unlock": "Unlock",
+    "reasons": {
+      "spam": "Spam",
+      "publicite": "Advertising",
+      "offensant": "Offensive content",
+      "harcelement": "Harassment",
+      "inapproprie": "Inappropriate content",
+      "hors_sujet": "Off topic"
+    },
+    "actions": {
+      "analyse": "Review",
+      "rejeter": "Reject",
+      "supprimer": "Delete message",
+      "suspendre": "Suspend account",
+      "valider": "Validate report"
+    },
+    "community": "The UpcycleConnect community",
+    "intro": "Exchange ideas, ask questions and share your projects.",
+    "discussions": "Discussions",
+    "search": "Search discussions",
+    "noResults": "No discussions match your search.",
+    "subjectPlaceholder": "Give your discussion a title",
+    "newPlaceholder": "Share your question or idea with the community...",
+    "create": "Create discussion",
+    "startedBy": "Discussion started by {name}",
+    "messages": "Discussion messages",
+    "noMessages": "No messages in this discussion.",
+    "messageActions": "Message actions",
+    "editing": "Editing message",
+    "replyPlaceholder": "Write your message...",
+    "send": "Send",
+    "lockedHint": "This discussion is locked. You can read its messages.",
+    "welcomeTitle": "Welcome to the community",
+    "welcomeText": "Choose a discussion or start a new topic.",
+    "reportTitle": "Report this message",
+    "reportHint": "Why would you like to report this message?",
+    "chooseReason": "Choose a reason",
+    "openDiscussion": "View discussion",
+    "refreshError": "Unable to refresh the discussion."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No notifications.",
+    "read": "Mark as read",
+    "error": "Unable to load notifications."
   }
 }

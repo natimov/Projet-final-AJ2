@@ -53,6 +53,7 @@
   },
   "auth": {
     "loginTitle": "Connexion",
+    "sessionExpired": "Votre session a expiré. Connectez-vous à nouveau pour continuer.",
     "email": "Adresse e-mail",
     "password": "Mot de passe",
     "loginButton": "Se connecter",
@@ -80,7 +81,11 @@
     "confirmDelete": "Supprimer cet utilisateur ?",
     "loadError": "Impossible de récupérer les utilisateurs.",
     "saveError": "Impossible de modifier cet utilisateur.",
-    "deleteError": "Impossible de supprimer cet utilisateur."
+    "deleteError": "Impossible de supprimer cet utilisateur.",
+    "permissionTrainer": "Animateur-formateur",
+    "permissionValidator": "Responsable validation",
+    "permissionModerator": "Modérateur",
+    "permissionCheck": "Service Check"
   },
   "employee": {
     "greeting": "Bonjour, {name} !",
@@ -106,13 +111,15 @@
       "training": "Formations et ateliers",
       "planning": "Planning",
       "advice": "Conseils et actualités",
-      "moderation": "Modération"
+      "moderation": "Modération",
+      "validation": "Validation des formations"
     },
     "descriptions": {
       "training": "Préparer les sessions, suivre leur validation et consulter les inscriptions.",
       "planning": "Consulter les activités et organiser son emploi du temps.",
       "advice": "Rédiger, classer et programmer des contenus pédagogiques.",
-      "moderation": "Examiner les signalements et retrouver les décisions."
+      "moderation": "Examiner les signalements et retrouver les décisions.",
+      "validation": "Examiner les formations envoyées et transmettre une décision."
     },
     "search": "Rechercher",
     "status": "Statut",
@@ -179,7 +186,7 @@
       "saveDraft": "Enregistrer le brouillon",
       "revalidation": "Une modification de cette session nécessite un nouvel envoi en validation.",
       "cancelTraining": "Annuler la session",
-      "registered": "inscrits",
+      "registered": "Inscrits",
       "waiting": "en attente",
       "participants": "Inscriptions",
       "noParticipants": "Aucune inscription.",
@@ -189,7 +196,7 @@
       "empty": "Aucune session ne correspond à votre recherche.",
       "emptyDrafts": "Aucun brouillon local ne correspond à votre recherche.",
       "registrationsUnavailable": "Les inscriptions ne sont pas disponibles.",
-      "submitReal": "Envoi pour validation indisponible",
+      "submitReal": "Envoyer pour validation",
       "refusalReason": "Motif du refus",
       "refusalReasonUnavailable": "Motif non communiqué.",
       "status": {
@@ -201,7 +208,13 @@
         "completed": "Terminée",
         "cancelled": "Annulée",
         "unknown": "Statut indisponible"
-      }
+      },
+      "remaining": "Places restantes : {count}",
+      "registrationsError": "Impossible de charger les inscriptions.",
+      "saveError": "Impossible d’enregistrer la formation. Réessayez.",
+      "confirmAction": "Confirmer cette action ?",
+      "cancelSession": "Annuler la formation",
+      "closeSession": "Clôturer la formation"
     },
     "planning": {
       "intro": "Consultez vos activités et évitez les chevauchements.",
@@ -228,7 +241,8 @@
         "active": "Rappels actifs sur cette page.",
         "denied": "Les notifications ne sont pas autorisées dans le navigateur.",
         "unavailable": "Les notifications ne sont pas disponibles dans ce navigateur."
-      }
+      },
+      "saveError": "Impossible d'enregistrer l'événement."
     },
     "advice": {
       "intro": "Préparez et classez les conseils et les actualités destinés à la communauté.",
@@ -248,7 +262,7 @@
       "loadError": "Impossible de charger vos conseils enregistrés.",
       "oldLocalDrafts": "Certains anciens brouillons sont encore sur cet appareil. Modifiez-les et enregistrez-les pour les conserver sur le serveur.",
       "localDraft": "Ancien brouillon enregistré sur cet appareil",
-      "scheduleReal": "Programmation indisponible",
+      "scheduleReal": "Programmer la publication",
       "archive": "Archiver",
       "empty": "Aucun contenu ne correspond à votre recherche.",
       "emptyDrafts": "Aucun conseil ne correspond à votre recherche.",
@@ -257,7 +271,9 @@
         "scheduled": "Programmé",
         "published": "Publié",
         "archived": "Archivé"
-      }
+      },
+      "scheduleError": "Choisissez une date de publication future.",
+      "confirmArchive": "Archiver ce conseil ?"
     },
     "moderation": {
       "view": "Afficher",
@@ -279,6 +295,19 @@
         "advice": "Rédigez et classez les conseils et actualités.",
         "moderation": "Examinez les signalements et retrouvez l’historique des actions."
       }
+    },
+    "validation": {
+      "empty": "Aucune formation en attente de validation.",
+      "loadError": "Impossible de charger les formations.",
+      "saveError": "Impossible d’enregistrer la décision.",
+      "reason": "Motif du refus",
+      "reasonRequired": "Indiquez le motif du refus.",
+      "accept": "Valider et publier",
+      "refuse": "Refuser",
+      "places": "places",
+      "teamPlanning": "Voir le planning des salariés",
+      "emptyPlanning": "Aucun événement enregistré.",
+      "employee": "Salarié n°"
     }
   },
   "spaces": {
@@ -449,7 +478,9 @@
         "eventText": "Échangez des idées de transformation et découvrez les réalisations de la communauté.",
         "serviceTitle": "Diagnostic d’un objet à réparer",
         "serviceText": "Apportez un petit objet pour identifier la réparation possible et le matériel nécessaire."
-      }
+      },
+      "waiting": "Vous êtes sur la liste d’attente.",
+      "waitingSaved": "Vous êtes sur la liste d’attente. Vous serez inscrit si une place se libère."
     },
     "advice": {
       "unavailable": "Les conseils de la communauté ne sont pas encore disponibles dans votre espace.",
@@ -583,7 +614,7 @@
       "container": "Conteneur et adresse",
       "code": "Code d’ouverture",
       "barcode": "Code-barres",
-      "checkTitle": "Service Check — dépôts",
+      "checkTitle": "Service Check - dépôts",
       "checkEmpty": "Aucune demande à afficher.",
       "restricted": "Votre compte n’a pas accès au service Check.",
       "checkFields": "Pour accepter, renseignez le conteneur, les codes et une date limite. Pour refuser, renseignez le motif.",
@@ -700,5 +731,69 @@
       "contracts": "Mes contrats",
       "invoices": "Mes factures"
     }
+  },
+  "forum": {
+    "title": "Forum",
+    "error": "Une erreur est survenue.",
+    "back": "Retour aux discussions",
+    "locked": "Discussion verrouillée",
+    "reason": "Motif",
+    "report": "Signaler",
+    "reported": "Signalement envoyé.",
+    "new": "Nouvelle discussion",
+    "empty": "Aucune discussion.",
+    "subject": "Sujet",
+    "message": "Message",
+    "history": "Historique",
+    "noReports": "Aucun signalement.",
+    "noHistory": "Aucune action de modération.",
+    "decisionReason": "Motif de la décision",
+    "days": "Durée de suspension en jours",
+    "lock": "Verrouiller",
+    "unlock": "Déverrouiller",
+    "reasons": {
+      "spam": "Spam",
+      "publicite": "Publicité",
+      "offensant": "Contenu offensant",
+      "harcelement": "Harcèlement",
+      "inapproprie": "Contenu inapproprié",
+      "hors_sujet": "Hors sujet"
+    },
+    "actions": {
+      "analyse": "Analyser",
+      "rejeter": "Rejeter",
+      "supprimer": "Supprimer le message",
+      "suspendre": "Suspendre le compte",
+      "valider": "Valider le signalement"
+    },
+    "community": "La communauté UpcycleConnect",
+    "intro": "Échangez des idées, posez vos questions et partagez vos projets.",
+    "discussions": "Discussions",
+    "search": "Rechercher une discussion",
+    "noResults": "Aucune discussion ne correspond à votre recherche.",
+    "subjectPlaceholder": "Donnez un titre à votre discussion",
+    "newPlaceholder": "Partagez votre question ou votre idée avec la communauté...",
+    "create": "Créer la discussion",
+    "startedBy": "Discussion créée par {name}",
+    "messages": "Messages de la discussion",
+    "noMessages": "Aucun message dans cette discussion.",
+    "messageActions": "Actions du message",
+    "editing": "Modification du message",
+    "replyPlaceholder": "Écrivez votre message...",
+    "send": "Envoyer",
+    "lockedHint": "Cette discussion est verrouillée. Vous pouvez lire les messages.",
+    "welcomeTitle": "Bienvenue dans la communauté",
+    "welcomeText": "Choisissez une discussion ou lancez un nouveau sujet.",
+    "reportTitle": "Signaler ce message",
+    "reportHint": "Pourquoi souhaitez-vous signaler ce message ?",
+    "chooseReason": "Choisir un motif",
+    "openDiscussion": "Voir la discussion",
+    "refreshError": "Impossible d’actualiser la discussion."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "Aucune notification.",
+    "read": "Marquer comme lu",
+    "error": "Impossible de charger les notifications."
   }
 }
