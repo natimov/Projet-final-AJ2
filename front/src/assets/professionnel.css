@@ -22,8 +22,269 @@
   overflow-wrap: anywhere;
 }
 .professional-page h1 {
-  color: #fff;
   font-size: clamp(1.8rem, 4vw, 2.8rem);
+}
+.professional-page .pro-heading h1 {
+  color: #fff;
+}
+.professional-page .pro-project-form .pro-publish {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.professional-page .pro-project-form .pro-publish input {
+  width: auto;
+  margin: 0;
+}
+.professional-page .pro-listings {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+.professional-page .market-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+.professional-page .market-card {
+  width: 100%;
+  padding: 0;
+  border: 1px solid #d5e0d4;
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
+  color: #244b38;
+  text-align: left;
+  cursor: pointer;
+}
+.professional-page .market-card.project-list-card {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+}
+.professional-page .project-list-card:hover strong {
+  text-decoration: underline;
+}
+.professional-page .project-list-card:focus-visible {
+  outline: 3px solid #397d58;
+  outline-offset: 3px;
+}
+.professional-page .market-card img, .professional-page .market-placeholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: #eaf0e4;
+}
+.professional-page .project-list-card img,
+.professional-page .project-list-card .market-placeholder {
+  border-radius: 3px;
+}
+.professional-page .market-card strong {
+  display: block;
+  padding: 1rem;
+}
+.professional-page .project-list-card strong {
+  padding: 0.7rem 0.1rem 0.3rem;
+}
+.professional-page .project-card-likes {
+  display: block;
+  padding: 0 0.1rem 0.7rem;
+  color: #647a69;
+  font-size: 0.85rem;
+}
+.professional-page .project-sponsored {
+  display: inline-block;
+  margin: 0.1rem 0.1rem 0.4rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  background: #edf2e8;
+  color: #244b38;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.professional-page .projects-intro {
+  margin: 0.4rem 0 1.8rem;
+}
+.professional-page .projects-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 1.2rem;
+  border: 1px solid #d9e2d6;
+  border-radius: 12px;
+  background: #fff;
+}
+.professional-page .projects-filters label {
+  display: grid;
+  gap: 0.5rem;
+  color: #244b38;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.professional-page .projects-filters :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem;
+  border: 1px solid #b9c9b9;
+  border-radius: 6px;
+  background: #fff;
+  color: #26372d;
+  font: inherit;
+  font-weight: 400;
+}
+.professional-page .market-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(680px, 90vw);
+  max-height: 85vh;
+  overflow: auto;
+  border: 0;
+  border-radius: 12px;
+  padding: 1.5rem;
+  color: #244b38;
+}
+.professional-page .market-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+.professional-page .project-dialog {
+  width: min(760px, calc(100vw - 2rem));
+  padding: clamp(1.25rem, 3vw, 2rem);
+  box-shadow: 0 18px 55px rgba(0, 0, 0, 0.2);
+}
+.professional-page .project-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.professional-page .project-dialog-header h2 {
+  margin: 0.3rem 0 0;
+}
+.professional-page .project-eyebrow {
+  color: #647a69;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.professional-page .project-close {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #d9e2d6;
+  border-radius: 50%;
+  background: #fff;
+  color: #244b38;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.professional-page .project-description {
+  margin: 0.8rem 0 1.25rem;
+  line-height: 1.6;
+}
+.professional-page .project-photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.professional-page .project-photos figure {
+  margin: 0;
+}
+.professional-page .project-photos img,
+.professional-page .project-no-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+  background: #edf2e8;
+}
+.professional-page .project-no-photo {
+  display: grid;
+  place-items: center;
+  color: #647a69;
+}
+.professional-page .project-photos figcaption {
+  margin-top: 0.5rem;
+  color: #56665c;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.professional-page .project-steps {
+  margin-top: 1.5rem;
+}
+.professional-page .project-steps ol {
+  margin: 0.6rem 0 0;
+  padding-left: 1.3rem;
+  line-height: 1.7;
+}
+.professional-page .project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.5rem 0;
+}
+.professional-page .project-comments {
+  padding-top: 1.2rem;
+  border-top: 1px solid #d9e2d6;
+}
+.professional-page .project-comments summary {
+  color: #244b38;
+  font-weight: 700;
+  cursor: pointer;
+}
+.professional-page .project-comments summary span {
+  margin-left: 0.4rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #edf2e8;
+  font-size: 0.85rem;
+}
+.professional-page .project-comment-list {
+  display: grid;
+  gap: 0.7rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.professional-page .project-comment-list li {
+  padding: 0.8rem 1rem;
+  border-radius: 9px;
+  background: #f3f6f0;
+}
+.professional-page .project-comment-list p {
+  margin: 0.3rem 0 0;
+}
+.professional-page .project-comment-form {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.professional-page .project-comment-form textarea {
+  width: 100%;
+}
+.professional-page .project-error {
+  color: #9c2f2f;
+}
+@media (max-width: 900px) {
+  .professional-page .market-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .professional-page .projects-filters {
+    grid-template-columns: 1fr;
+  }
+  .professional-page .market-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .professional-page h2 {
   font-size: clamp(1.45rem, 3vw, 2rem);

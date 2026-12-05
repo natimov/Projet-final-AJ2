@@ -95,6 +95,14 @@ async function markRead(record) {
   }
 }
 
+async function confirmDeposit(record) {
+  error.value = ''
+  try {
+    await request('/' + record.ID + '/deposer', { method: 'PUT' })
+    await load()
+  } catch { error.value = 'saveError' }
+}
+
 function readPhoto(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -276,6 +284,7 @@ onMounted(load)
           <dd>{{ d(new Date(record.deadline + 'T12:00:00'), { dateStyle: 'medium' }) }}</dd>
         </div>
       </dl>
+      <button v-if="record.status === 'approved'" class="p-button" type="button" @click="confirmDeposit(record)">J’ai déposé l’objet dans le conteneur</button>
       <div v-if="['draft', 'pending', 'refused'].includes(record.status)" class="p-actions">
         <button
           v-if="record.status === 'draft' && !form"

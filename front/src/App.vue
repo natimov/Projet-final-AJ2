@@ -1,20 +1,13 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import NotificationsMenu from './components/NotificationsMenu.vue'
+import CartMenu from './components/CartMenu.vue'
+import { useCartStore } from './stores/cart'
 import profileIcon from './assets/profile.svg'
 
-const { t, locale, availableLocales } = useI18n({ useScope: 'global' })
-
-const languages = computed(() => {
-  const names = new Intl.DisplayNames([locale.value], { type: 'language' })
-
-  return availableLocales.map((code) => ({
-    code,
-    name: names.of(code) || code,
-  }))
-})
+const { t, locale } = useI18n({ useScope: 'global' })
 
 watch(
   locale,
@@ -28,19 +21,22 @@ watch(
 import { useAuthStore } from './stores/auth'
 
 const authStore = useAuthStore()
+const cart = useCartStore()
+watch([() => authStore.token, () => authStore.user?.role], () => cart.load(), { immediate: true })
 import { useRouter } from 'vue-router'
 import { onClickOutside } from '@vueuse/core'
 
 const router = useRouter()
 const showMenu = ref(false)
+const showNavigation = ref(false)
 const profileRef = ref(null)
 
 function toggleMenu() {
   showMenu.value = !showMenu.value
 }
 
-function handleLogout() {
-  authStore.logout()
+async function handleLogout() {
+  await authStore.logout()
   showMenu.value = false
   router.push('/login')
 }
@@ -58,9 +54,11 @@ onClickOutside(profileRef, () => {
         <p class="tagline">{{ t('common.tagline') }}</p>
       </div>
 
-      <nav>
+      <button class="mobile-menu" type="button" :aria-expanded="showNavigation" aria-controls="main-navigation" @click="showNavigation = !showNavigation">{{ showNavigation ? 'Fermer' : 'Menu' }}</button>
+      <nav id="main-navigation" :class="{ 'nav-open': showNavigation }" @click="showNavigation = false">
         <RouterLink to="/">{{ t('common.home') }}</RouterLink>
         <RouterLink to="/forum">{{ t('forum.title') }}</RouterLink>
+        <RouterLink to="/projets">Projets</RouterLink>
         <RouterLink to="/annonces">{{ t('particular.listings.publicTitle') }}</RouterLink>
         <RouterLink to="/espace-particulier">{{ t('common.privateSpace') }}</RouterLink>
         <RouterLink to="/espace-professionnel">{{ t('common.professionalSpace') }}</RouterLink>
@@ -69,15 +67,8 @@ onClickOutside(profileRef, () => {
       </nav>
 
       <div class="header-actions">
-        <label class="language-control">
-          <span>{{ t('common.language') }}</span>
-          <select v-model="locale">
-            <option v-for="language in languages" :key="language.code" :value="language.code">
-              {{ language.name }}
-            </option>
-          </select>
-        </label>
         <NotificationsMenu v-if="authStore.user && authStore.token" />
+        <CartMenu v-if="authStore.token && ['particulier', 'professionnel', 'admin'].includes(authStore.user?.role)" />
         <template v-if="!authStore.user">
           <RouterLink to="/login">{{ t('common.login') }}</RouterLink>
           <RouterLink class="register-link" to="/register">{{ t('common.register') }}</RouterLink>
@@ -87,12 +78,12 @@ onClickOutside(profileRef, () => {
           <button
             class="profile-toggle"
             type="button"
+            aria-label="Profil"
             :aria-expanded="showMenu"
             aria-controls="profile-menu"
             @click="toggleMenu"
           >
-            <img :src="profileIcon" width="28" height="28" alt="" />
-            <span>{{ authStore.user.prenom }}</span>
+            <img :src="profileIcon" width="24" height="24" alt="" />
           </button>
 
           <div v-if="showMenu" id="profile-menu" class="dropdown">
@@ -120,6 +111,10 @@ header {
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 1.5rem;
+}
+
+.mobile-menu {
+  display: none;
 }
 
 .brand {
@@ -167,15 +162,6 @@ nav a:focus-visible,
   outline-offset: 4px;
 }
 
-.language-control {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: #ffffff;
-  font-size: 0.85rem;
-  white-space: nowrap;
-}
-
 .header-actions {
   display: flex;
   align-items: center;
@@ -200,14 +186,6 @@ nav a:focus-visible,
   padding: 0.55rem 0.9rem;
   border: 1px solid #dce6d7;
   border-radius: 24px;
-}
-
-.language-control select {
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #dce6d7;
-  border-radius: 4px;
-  color: #244b38;
-  background: #ffffff;
 }
 
 @media (max-width: 1150px) {
@@ -240,27 +218,51 @@ nav a:focus-visible,
 
 @media (max-width: 700px) {
   .header-top {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 0.9rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
   }
 
   .brand {
-    align-self: flex-start;
+    grid-column: 1;
+  }
+
+  .mobile-menu {
+    display: block;
+    grid-column: 2;
+    order: 2;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid #dce6d7;
+    border-radius: 6px;
+    color: #fff;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
   }
 
   nav {
-    order: 2;
-    flex: none;
-    justify-self: auto;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 0.65rem 1rem;
+    display: none;
+    grid-column: 1 / -1;
+    order: 4;
+    width: 100%;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  nav.nav-open {
+    display: flex;
+  }
+
+  nav a {
+    padding: 0.7rem 0;
   }
 
   .header-actions {
+    grid-column: 1 / -1;
     order: 3;
-    justify-self: auto;
+    justify-self: stretch;
+    justify-content: flex-end;
     flex-wrap: wrap;
     gap: 0.75rem;
   }
@@ -270,16 +272,19 @@ nav a:focus-visible,
 }
 .profile-toggle {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 0;
-  border: 0;
+  padding: 0.45rem;
+  border: 1px solid #dce6d7;
+  border-radius: 8px;
   background: transparent;
   color: #ffffff;
   font-family: var(--font-body);
   font-size: 0.85rem;
-  gap: 0.2rem;
   cursor: pointer;
+}
+.profile-toggle:hover,
+.profile-toggle:focus-visible {
+  background: #38644e;
 }
 .profile-toggle:focus-visible,
 .dropdown :is(a, button):focus-visible {

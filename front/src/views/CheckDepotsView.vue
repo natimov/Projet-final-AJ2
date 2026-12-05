@@ -91,10 +91,11 @@ onMounted(load)
 </script>
 
 <template>
-  <div :class="{ 'particular-page': !embedded }">
+  <div class="particular-page" :class="{ 'check-embedded': embedded }">
     <div class="particular-shell">
       <h1 v-if="!embedded">{{ t('particular.deposits.checkTitle') }}</h1>
       <p>{{ t('particular.deposits.checkHint') }}</p>
+      <p>Examinez la description et les photos. Pour accepter une demande, indiquez le conteneur, le code d’ouverture, le numéro du code-barres et la date limite. Pour la refuser, indiquez un motif.</p>
       <p v-if="loading" class="p-notice" role="status">{{ t('particular.deposits.loading') }}</p>
       <p v-if="error" class="p-notice" role="alert">{{ t('particular.deposits.' + error) }}</p>
       <div class="p-actions">
@@ -164,7 +165,7 @@ onMounted(load)
             {{ t('particular.requests.deadline') }} : {{ item.deadline }}
           </p>
           <button
-            v-if="item.status === 'approved'"
+            v-if="item.status === 'reserved'"
             class="p-button p-secondary"
             type="button"
             :disabled="saving"
@@ -179,3 +180,18 @@ onMounted(load)
     </div>
   </div>
 </template>
+
+<style scoped>
+.check-embedded {
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.p-photos img {
+  width: 120px;
+  height: 100px;
+  max-width: 100%;
+  object-fit: cover;
+}
+</style>

@@ -38,10 +38,15 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/panier',
+      name: 'cart',
+      component: () => import('../views/CartView.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/annonces',
       name: 'listings',
       component: () => import('../views/AnnoncesView.vue'),
-      meta: { requiresAuth: true },
     },
     {
       path: '/check/depots',
@@ -77,6 +82,11 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/projets',
+      name: 'public-projects',
+      component: () => import('../views/ProjetsView.vue'),
+    },
+    {
       path: '/admin',
       name: 'admin-home',
       component: AdminUsersView,
@@ -97,10 +107,22 @@ router.beforeEach((to) => {
   if (to.name === 'particular-space' && to.query.section === 'profile') {
     return { name: 'profile' }
   }
+  if (to.name === 'cart' && !['particulier', 'professionnel', 'admin'].includes(useAuthStore().user?.role)) {
+    return { path: '/' }
+  }
+  if (to.name === 'professional-space' && to.query.section === 'materials') return { name: 'listings' }
+  if (to.name === 'professional-space' && to.query.section === 'cart') return { name: 'cart' }
+  if (to.name === 'professional-space' && to.query.section === 'subscription') return { name: 'profile', query: { section: 'abonnement' } }
   if (to.name === 'employee-space') {
     const authStore = useAuthStore()
 
     if (authStore.user && authStore.user.role !== 'salarie' && authStore.user.role !== 'admin') {
+      return { path: '/' }
+    }
+  }
+  if (to.name === 'professional-space') {
+    const authStore = useAuthStore()
+    if (authStore.user && authStore.user.role !== 'professionnel' && authStore.user.role !== 'admin') {
       return { path: '/' }
     }
   }

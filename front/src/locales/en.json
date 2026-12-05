@@ -45,7 +45,45 @@
     "welcome": "WELCOME",
     "joinTitle": "Would you like to take part?",
     "joinText": "Create an account to discover your UpcycleConnect space.",
-    "joinButton": "Join the project"
+    "joinButton": "Join the project",
+    "feed": {
+      "tagline": "REUSE · SHARING · CREATIVITY",
+      "intro": "Discover objects, share ideas and bring new projects to life with the UpcycleConnect community.",
+      "space": "Go to my space",
+      "discoverListings": "Discover listings",
+      "heroLabel": "A COMMUNITY IN ACTION",
+      "heroTitle": "One object, new possibilities.",
+      "heroText": "Give, recover or transform the objects around you.",
+      "discoverProjects": "Discover projects",
+      "discoverLabel": "DISCOVER",
+      "nearby": "Listings near you",
+      "latest": "Latest listings",
+      "listingsText": "Objects to give away or sell, offered by the community.",
+      "previousListings": "Previous listings",
+      "nextListings": "Next listings",
+      "allListings": "All listings",
+      "loadingListings": "Loading listings...",
+      "errorListings": "Unable to load listings.",
+      "emptyListings": "No listings published yet.",
+      "noPhoto": "No photo",
+      "donation": "Free",
+      "projectsLabel": "SHARED INSPIRATION",
+      "projectsTitle": "Projects to discover",
+      "projectsText": "Ideas and creations for transforming objects.",
+      "previousProjects": "Previous projects",
+      "nextProjects": "Next projects",
+      "allProjects": "All projects",
+      "loadingProjects": "Loading projects...",
+      "errorProjects": "Unable to load projects.",
+      "emptyProjects": "No projects published yet.",
+      "sponsored": "Sponsored",
+      "likes": "Likes",
+      "communityLabel": "THE COMMUNITY",
+      "communityTitle": "Have an idea to share?",
+      "communityText": "Talk about your creations and discover advice from the community.",
+      "forum": "Discover the forum",
+      "retry": "Try again"
+    }
   },
   "about": {
     "title": "About UpcycleConnect",
@@ -634,6 +672,7 @@
         "approved": "Approved",
         "refused": "Rejected",
         "changes_requested": "Changes requested",
+        "reserved": "Reserved",
         "sold": "Sold",
         "archived": "Archived"
       },
@@ -672,22 +711,6 @@
         "refused": "Rejected"
       },
       "checkHint": "Before approving, enter the container details and codes provided by the check team."
-    }
-  },
-  "professional": {
-    "kicker": "PROFESSIONAL SPACE",
-    "greeting": "Hello, {name}!",
-    "member": "partner",
-    "accountType": "Craftsperson · professional",
-    "intro": "Find materials to transform, your collections and projects that give objects a second life.",
-    "sectionLabel": "YOUR SPACE",
-    "navigation": "Professional space navigation",
-    "sections": {
-      "overview": "Overview",
-      "materials": "Available objects",
-      "containers": "Container collections",
-      "projects": "Upcycling projects",
-      "subscription": "Subscription"
     },
     "descriptions": {
       "overview": "An overview of your projects and available objects.",

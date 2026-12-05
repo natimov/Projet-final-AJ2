@@ -45,7 +45,45 @@
     "welcome": "BIENVENUE",
     "joinTitle": "Envie de participer ?",
     "joinText": "Créez un compte pour découvrir votre espace UpcycleConnect.",
-    "joinButton": "Rejoindre le projet"
+    "joinButton": "Rejoindre le projet",
+    "feed": {
+      "tagline": "RÉEMPLOI · PARTAGE · CRÉATIVITÉ",
+      "intro": "Découvrez des objets, partagez vos idées et donnez vie à de nouveaux projets avec la communauté UpcycleConnect.",
+      "space": "Accéder à mon espace",
+      "discoverListings": "Découvrir les annonces",
+      "heroLabel": "UNE COMMUNAUTÉ QUI AGIT",
+      "heroTitle": "Un objet, de nouvelles possibilités.",
+      "heroText": "Donnez, récupérez ou transformez les objets qui vous entourent.",
+      "discoverProjects": "Découvrir les projets",
+      "discoverLabel": "À DÉCOUVRIR",
+      "nearby": "Des annonces près de vous",
+      "latest": "Les dernières annonces",
+      "listingsText": "Des objets à donner ou à vendre, proposés par la communauté.",
+      "previousListings": "Annonces précédentes",
+      "nextListings": "Annonces suivantes",
+      "allListings": "Toutes les annonces",
+      "loadingListings": "Chargement des annonces...",
+      "errorListings": "Impossible de charger les annonces.",
+      "emptyListings": "Aucune annonce publiée pour le moment.",
+      "noPhoto": "Aucune photo",
+      "donation": "Don",
+      "projectsLabel": "L’INSPIRATION EN PARTAGE",
+      "projectsTitle": "Projets à découvrir",
+      "projectsText": "Des idées et des réalisations pour transformer autrement.",
+      "previousProjects": "Projets précédents",
+      "nextProjects": "Projets suivants",
+      "allProjects": "Tous les projets",
+      "loadingProjects": "Chargement des projets...",
+      "errorProjects": "Impossible de charger les projets.",
+      "emptyProjects": "Aucun projet publié pour le moment.",
+      "sponsored": "Sponsorisé",
+      "likes": "J’aime",
+      "communityLabel": "LA COMMUNAUTÉ",
+      "communityTitle": "Une idée à partager ?",
+      "communityText": "Échangez autour de vos réalisations et découvrez les conseils de la communauté.",
+      "forum": "Découvrir le forum",
+      "retry": "Réessayer"
+    }
   },
   "about": {
     "title": "À propos d’UpcycleConnect",
@@ -634,6 +672,7 @@
         "approved": "Validée",
         "refused": "Refusée",
         "changes_requested": "Modification demandée",
+        "reserved": "Réservée",
         "sold": "Vendue",
         "archived": "Archivée"
       },
@@ -668,26 +707,12 @@
         "draft": "Brouillon",
         "pending": "En attente",
         "approved": "Acceptée",
+        "available": "Déposé et disponible",
+        "reserved": "Réservé par un professionnel",
         "recovered": "Récupéré",
         "refused": "Refusée"
       },
       "checkHint": "Avant d’accepter, renseignez les informations du conteneur et les codes fournis par le service Check."
-    }
-  },
-  "professional": {
-    "kicker": "ESPACE PROFESSIONNEL",
-    "greeting": "Bonjour, {name} !",
-    "member": "atelier partenaire",
-    "accountType": "Artisan · professionnel",
-    "intro": "Retrouvez les matières à transformer, vos retraits et les projets qui donnent une seconde vie aux objets.",
-    "sectionLabel": "VOTRE ESPACE",
-    "navigation": "Navigation de l’espace professionnel",
-    "sections": {
-      "overview": "Vue d’ensemble",
-      "materials": "Objets disponibles",
-      "containers": "Retraits en conteneur",
-      "projects": "Projets d’upcycling",
-      "subscription": "Abonnement"
     },
     "descriptions": {
       "overview": "Un aperçu de vos projets et des objets disponibles.",

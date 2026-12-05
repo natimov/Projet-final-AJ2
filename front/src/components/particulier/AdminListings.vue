@@ -1,11 +1,12 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../../stores/auth'
 
 const { t, n } = useI18n()
 const auth = useAuthStore()
 const items = ref([])
+const pendingItems = computed(() => items.value.filter((item) => item.status === 'pending'))
 const error = ref(false)
 const loading = ref(false)
 const reasons = ref({})
@@ -54,8 +55,8 @@ onMounted(load)
     <h2>{{ t('particular.listings.adminTitle') }}</h2>
     <p v-if="loading">{{ t('particular.listings.loading') }}</p>
     <p v-if="error" role="alert">{{ t('particular.listings.adminError') }}</p>
-    <p v-if="!loading && !items.length">{{ t('particular.listings.adminEmpty') }}</p>
-    <article v-for="item in items" :key="item.ID" class="annonce-admin">
+    <p v-if="!loading && !error && !pendingItems.length">Aucune annonce en attente de validation.</p>
+    <article v-for="item in pendingItems" :key="item.ID" class="annonce-admin">
       <h3>{{ item.title }}</h3>
       <p>
         {{ t('particular.listings.states.' + item.status) }} · {{ item.location }} ·
@@ -95,16 +96,6 @@ onMounted(load)
             {{ t('particular.listings.requestChanges') }}
           </button>
         </div>
-      </div>
-      <div v-if="item.status === 'approved'" class="annonce-actions">
-        <button type="button" @click="decide(item, 'sold')">
-          {{ t('particular.listings.markSold') }}
-        </button>
-      </div>
-      <div v-if="['approved', 'sold', 'refused'].includes(item.status)" class="annonce-actions">
-        <button type="button" @click="decide(item, 'archived')">
-          {{ t('particular.listings.archive') }}
-        </button>
       </div>
     </article>
   </section>
