@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -105,7 +106,7 @@ func ModifierMessageForum(c *gin.Context) {
 		c.JSON(404, gin.H{"error": "Message introuvable"})
 		return
 	}
-	if message.AuteurID != user.ID && user.Role != "admin" && user.Role != "salarie" {
+	if message.AuteurID != user.ID {
 		c.JSON(403, gin.H{"error": "Modification non autorisée"})
 		return
 	}
@@ -116,15 +117,7 @@ func ModifierMessageForum(c *gin.Context) {
 		c.JSON(400, gin.H{"error": "Message invalide"})
 		return
 	}
-	err := database.DB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Model(&message).Update("contenu", strings.TrimSpace(input.Contenu)).Error; err != nil {
-			return err
-		}
-		if message.AuteurID != user.ID {
-			return tx.Create(&models.ForumModeration{ModerateurID: user.ID, MessageID: message.ID, SujetID: message.SujetID, Action: "modification"}).Error
-		}
-		return nil
-	})
+	err := database.DB.Model(&message).Update("contenu", strings.TrimSpace(input.Contenu)).Error
 	if err != nil {
 		c.JSON(500, gin.H{"error": "Impossible de modifier le message"})
 		return
@@ -137,6 +130,10 @@ func SignalerMessageForum(c *gin.Context) {
 	var message models.ForumMessage
 	if database.DB.First(&message, c.Param("id")).Error != nil {
 		c.JSON(404, gin.H{"error": "Message introuvable"})
+		return
+	}
+	if message.AuteurID == user.ID {
+		c.JSON(403, gin.H{"error": "Vous ne pouvez pas signaler votre propre message"})
 		return
 	}
 	var input struct {
@@ -156,11 +153,81 @@ func SignalerMessageForum(c *gin.Context) {
 		return
 	}
 	signalement := models.ForumSignalement{MessageID: message.ID, AuteurID: user.ID, Motif: input.Motif, Statut: "nouveau"}
-	if database.DB.Create(&signalement).Error != nil {
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&signalement).Error; err != nil {
+			return err
+		}
+		var admins []models.User
+		if err := tx.Where("role = ? AND statut_compte = ?", "admin", "actif").Find(&admins).Error; err != nil {
+			return err
+		}
+		for _, admin := range admins {
+			n := models.Notification{UtilisateurID: admin.ID, Cle: "forum-signalement:" + strconv.FormatUint(uint64(signalement.ID), 10), Message: "Un message du forum a été signalé."}
+			if err := tx.Create(&n).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
 		c.JSON(500, gin.H{"error": "Impossible d'envoyer le signalement"})
 		return
 	}
 	c.JSON(201, signalement)
+}
+
+func SupprimerMessageForum(c *gin.Context) {
+	user := c.MustGet("user").(models.User)
+	var message models.ForumMessage
+	if database.DB.First(&message, c.Param("id")).Error != nil {
+		c.JSON(404, gin.H{"error": "Message introuvable"})
+		return
+	}
+	if user.Role != "admin" && message.AuteurID != user.ID {
+		c.JSON(403, gin.H{"error": "Suppression non autorisée"})
+		return
+	}
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Delete(&message).Error; err != nil {
+			return err
+		}
+		if message.AuteurID != user.ID {
+			return tx.Create(&models.ForumModeration{ModerateurID: user.ID, MessageID: message.ID, SujetID: message.SujetID, Action: "supprimer"}).Error
+		}
+		return nil
+	})
+	if err != nil {
+		c.JSON(500, gin.H{"error": "Impossible de supprimer le message"})
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+func SupprimerSujetForum(c *gin.Context) {
+	user := c.MustGet("user").(models.User)
+	if user.Role != "admin" {
+		c.JSON(403, gin.H{"error": "Accès réservé aux administrateurs"})
+		return
+	}
+	var sujet models.ForumSujet
+	if database.DB.First(&sujet, c.Param("id")).Error != nil {
+		c.JSON(404, gin.H{"error": "Discussion introuvable"})
+		return
+	}
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("sujet_id = ?", sujet.ID).Delete(&models.ForumMessage{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Delete(&sujet).Error; err != nil {
+			return err
+		}
+		return tx.Create(&models.ForumModeration{ModerateurID: user.ID, SujetID: sujet.ID, Action: "suppression discussion"}).Error
+	})
+	if err != nil {
+		c.JSON(500, gin.H{"error": "Impossible de supprimer la discussion"})
+		return
+	}
+	c.Status(http.StatusNoContent)
 }
 
 func GetSignalementsForum(c *gin.Context) {

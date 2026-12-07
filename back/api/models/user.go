@@ -11,6 +11,9 @@ type User struct {
 	Telephone                string `json:"telephone"`
 	Adresse                  string `json:"adresse"`
 	Ville                    string `json:"ville"`
+	Entreprise               string `json:"entreprise"`
+	Siret                    string `json:"siret"`
+	Secteur                  string `json:"secteur"`
 	Role                     string `json:"role" gorm:"default:particulier"`
 	EstAnimateurFormateur    bool   `json:"est_animateur_formateur" gorm:"default:false"`
 	EstModerateur            bool   `json:"est_moderateur" gorm:"default:false"`
@@ -19,5 +22,6 @@ type User struct {
 	StatutCompte             string `json:"statut_compte" gorm:"default:actif"`
 	DateFinSuspension        string `json:"date_fin_suspension"`
 	TutorielVu               bool   `json:"tutoriel_vu" gorm:"default:false"`
+	TutorielProfessionnelVu  bool   `json:"tutoriel_professionnel_vu" gorm:"default:false"`
 	MotifSuspension          string `json:"motif_suspension"`
 }

@@ -45,7 +45,45 @@
     "welcome": "WELCOME",
     "joinTitle": "Would you like to take part?",
     "joinText": "Create an account to discover your UpcycleConnect space.",
-    "joinButton": "Join the project"
+    "joinButton": "Join the project",
+    "feed": {
+      "tagline": "REUSE · SHARING · CREATIVITY",
+      "intro": "Discover objects, share ideas and bring new projects to life with the UpcycleConnect community.",
+      "space": "Go to my space",
+      "discoverListings": "Discover listings",
+      "heroLabel": "A COMMUNITY IN ACTION",
+      "heroTitle": "One object, new possibilities.",
+      "heroText": "Give, recover or transform the objects around you.",
+      "discoverProjects": "Discover projects",
+      "discoverLabel": "DISCOVER",
+      "nearby": "Listings near you",
+      "latest": "Latest listings",
+      "listingsText": "Objects to give away or sell, offered by the community.",
+      "previousListings": "Previous listings",
+      "nextListings": "Next listings",
+      "allListings": "All listings",
+      "loadingListings": "Loading listings...",
+      "errorListings": "Unable to load listings.",
+      "emptyListings": "No listings published yet.",
+      "noPhoto": "No photo",
+      "donation": "Free",
+      "projectsLabel": "SHARED INSPIRATION",
+      "projectsTitle": "Projects to discover",
+      "projectsText": "Ideas and creations for transforming objects.",
+      "previousProjects": "Previous projects",
+      "nextProjects": "Next projects",
+      "allProjects": "All projects",
+      "loadingProjects": "Loading projects...",
+      "errorProjects": "Unable to load projects.",
+      "emptyProjects": "No projects published yet.",
+      "sponsored": "Sponsored",
+      "likes": "Likes",
+      "communityLabel": "THE COMMUNITY",
+      "communityTitle": "Have an idea to share?",
+      "communityText": "Talk about your creations and discover advice from the community.",
+      "forum": "Discover the forum",
+      "retry": "Try again"
+    }
   },
   "about": {
     "title": "About UpcycleConnect",
@@ -622,7 +660,7 @@
       "adminTitle": "Listing review",
       "adminError": "Action failed. Enter a reason if required and try again.",
       "adminEmpty": "No listings.",
-      "author": "User ID:",
+      "author": "Author:",
       "approve": "Approve",
       "refuse": "Reject",
       "requestChanges": "Request changes",
@@ -634,12 +672,26 @@
         "approved": "Approved",
         "refused": "Rejected",
         "changes_requested": "Changes requested",
+        "reserved": "Reserved",
         "sold": "Sold",
         "archived": "Archived"
       },
       "refresh": "Refresh",
       "publicTitle": "Listings",
-      "publicEmpty": "No published listings yet."
+      "publicEmpty": "No published listings yet.",
+      "unknownAuthor": "UpcycleConnect member",
+      "approvedTitle": "Published listings",
+      "recentSalesTitle": "Recent sales",
+      "noRecentSales": "No recent sales.",
+      "soldOn": "Sold on",
+      "workshopsTitle": "Workshops to discover",
+      "workshopsLoading": "Loading workshops…",
+      "workshopsError": "Unable to load workshops.",
+      "workshopsEmpty": "No workshops have been published yet.",
+      "workshopsPrevious": "Previous workshops",
+      "workshopsNext": "Next workshops",
+      "workshopsFree": "Free",
+      "workshopsLabel": "Workshop"
     },
     "deposits": {
       "loading": "Loading drop-offs…",
@@ -672,22 +724,6 @@
         "refused": "Rejected"
       },
       "checkHint": "Before approving, enter the container details and codes provided by the check team."
-    }
-  },
-  "professional": {
-    "kicker": "PROFESSIONAL SPACE",
-    "greeting": "Hello, {name}!",
-    "member": "partner",
-    "accountType": "Craftsperson · professional",
-    "intro": "Find materials to transform, your collections and projects that give objects a second life.",
-    "sectionLabel": "YOUR SPACE",
-    "navigation": "Professional space navigation",
-    "sections": {
-      "overview": "Overview",
-      "materials": "Available objects",
-      "containers": "Container collections",
-      "projects": "Upcycling projects",
-      "subscription": "Subscription"
     },
     "descriptions": {
       "overview": "An overview of your projects and available objects.",
@@ -708,15 +744,6 @@
       "loading": "Loading projects…",
       "error": "Unable to load your projects. Please try again.",
       "empty": "You have no projects yet."
-    },
-    "overview": {
-      "metrics": {
-        "projects": "Projects tracked",
-        "completed": "Completed projects"
-      },
-      "projectsEyebrow": "Your work",
-      "projectsTitle": "Recent projects",
-      "marketEyebrow": "Discover"
     },
     "materials": {
       "unavailableTitle": "Catalogue unavailable",
@@ -839,5 +866,107 @@
     "empty": "No notifications.",
     "read": "Mark as read",
     "error": "Unable to load notifications."
+  },
+  "professional": {
+    "kicker": "PROFESSIONAL SPACE",
+    "greeting": "Hello, {name}!",
+    "member": "partner",
+    "accountType": "Craftsperson · professional",
+    "intro": "Find materials to transform, your collections and projects that give objects a second life.",
+    "sectionLabel": "YOUR SPACE",
+    "navigation": "Professional space navigation",
+    "sections": {
+      "overview": "Overview",
+      "materials": "Available objects",
+      "containers": "Container collections",
+      "projects": "Upcycling projects",
+      "subscription": "Subscription"
+    },
+    "descriptions": {
+      "overview": "An overview of your projects and available objects.",
+      "materials": "Browse listings and find materials for your next project.",
+      "containers": "Find the information needed to collect objects.",
+      "projects": "Present your work and track its progress.",
+      "subscription": "View your subscription and billing."
+    },
+    "actions": {
+      "viewAll": "View all",
+      "viewProjects": "View my projects",
+      "retry": "Try again"
+    },
+    "states": {
+      "signedOut": "Log in with a professional account to view your projects.",
+      "restricted": "This feature is available to professional accounts only.",
+      "sessionExpired": "Your session has expired. Log in again to view your projects.",
+      "loading": "Loading projects…",
+      "error": "Unable to load your projects. Please try again.",
+      "empty": "You have no projects yet."
+    },
+    "overview": {
+      "metrics": {
+        "projects": "Projects tracked",
+        "completed": "Completed projects"
+      },
+      "projectsEyebrow": "Your work",
+      "projectsTitle": "Recent projects",
+      "marketEyebrow": "Discover"
+    },
+    "materials": {
+      "unavailableTitle": "Catalogue unavailable",
+      "unavailable": "The listings catalogue is not available yet.",
+      "categories": {
+        "wood": "Wood",
+        "textile": "Textile",
+        "metal": "Metal",
+        "plastic": "Plastic",
+        "other": "Other"
+      },
+      "search": "Search for an object",
+      "all": "All materials"
+    },
+    "containers": {
+      "unavailableTitle": "Collection tracking unavailable",
+      "unavailable": "Container collection information is not available yet.",
+      "code": "Collection code",
+      "validate": "Validate code"
+    },
+    "projects": {
+      "new": "New project",
+      "formTitle": "Create a project",
+      "editTitle": "Edit project",
+      "titleLabel": "Project name",
+      "categoryLabel": "Main material",
+      "chooseCategory": "Choose a material",
+      "statusLabel": "Project status",
+      "descriptionLabel": "Description",
+      "status": {
+        "en_preparation": "In preparation",
+        "en_cours": "In progress",
+        "termine": "Completed"
+      },
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "formError": "Add a name and description to continue.",
+      "saveError": "Unable to save the project. Please try again.",
+      "deleteError": "Unable to delete the project. Please try again.",
+      "saved": "The project has been saved.",
+      "deleted": "The project has been deleted.",
+      "confirmDelete": "Delete the project “{name}”?",
+      "impactLabel": "Material reused (kg)",
+      "impactValue": "{weight} kg of material reused",
+      "beforePhoto": "Before photo",
+      "afterPhoto": "After photo",
+      "feature": "Request a feature",
+      "featured": "Feature requested"
+    },
+    "subscription": {
+      "unavailableTitle": "Subscription management unavailable",
+      "unavailable": "Subscriptions and billing are not available yet.",
+      "plan": "My subscription",
+      "contracts": "My contracts",
+      "invoices": "My invoices"
+    }
   }
 }

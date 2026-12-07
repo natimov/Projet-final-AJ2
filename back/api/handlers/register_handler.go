@@ -19,10 +19,18 @@ func Register(c *gin.Context) {
 		Telephone string `json:"telephone"`
 		Adresse   string `json:"adresse"`
 		Ville     string `json:"ville"`
+		Role      string `json:"role"`
 	}
 
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Requête invalide"})
+		return
+	}
+	if input.Role == "" {
+		input.Role = "particulier"
+	}
+	if input.Role != "particulier" && input.Role != "professionnel" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Rôle invalide"})
 		return
 	}
 
@@ -40,7 +48,7 @@ func Register(c *gin.Context) {
 		Telephone: input.Telephone,
 		Adresse:   input.Adresse,
 		Ville:     input.Ville,
-		Role:      "particulier",
+		Role:      input.Role,
 	}
 
 	result := database.DB.Create(&user)

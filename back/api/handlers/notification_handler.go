@@ -10,17 +10,22 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"meridian/back/api/database"
 	"meridian/back/api/models"
 )
 
 func notifier(userID uint, cle, message string) error {
+	return notifierDans(database.DB, userID, cle, message)
+}
+
+func notifierDans(db *gorm.DB, userID uint, cle, message string) error {
 	if userID == 0 {
 		return nil
 	}
 	n := models.Notification{UtilisateurID: userID, Cle: cle, Message: message}
-	return database.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&n).Error
+	return db.Clauses(clause.OnConflict{DoNothing: true}).Create(&n).Error
 }
 
 func GetNotifications(c *gin.Context) {
@@ -77,6 +82,7 @@ func rappels() {
 		}
 	}
 	envoyerNotifications()
+	envoyerPush()
 }
 
 func envoyerNotifications() {

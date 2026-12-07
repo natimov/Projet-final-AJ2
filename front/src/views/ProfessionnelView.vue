@@ -1,23 +1,55 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/auth'
-import ProfessionalMaterials from '../components/professionnel/ProfessionalMaterials.vue'
 import ProfessionalContainers from '../components/professionnel/ProfessionalContainers.vue'
 import ProfessionalProjects from '../components/professionnel/ProfessionalProjects.vue'
-import ProfessionalSubscription from '../components/professionnel/ProfessionalSubscription.vue'
+import ProfessionalCampaigns from '../components/professionnel/ProfessionalCampaigns.vue'
+import ProfessionalTutorial from '../components/professionnel/ProfessionalTutorial.vue'
+import ParticularListings from '../components/particulier/ParticularListings.vue'
+import '../assets/particulier.css'
 import '../assets/professionnel.css'
 
 const route = useRoute()
 const auth = useAuthStore()
 const { t } = useI18n()
-const sections = ['overview', 'materials', 'containers', 'projects', 'subscription']
+const sections = ['overview', 'listings', 'materials', 'containers', 'projects', 'campaigns']
 const section = computed(() =>
   sections.includes(route.query.section) ? route.query.section : 'overview',
 )
 const displayName = computed(() => auth.user?.prenom || auth.user?.nom || t('professional.member'))
 const projects = ref([])
+const projectError = ref(false)
+const availableCount = ref(null)
+const tutorial = ref(null)
+const tutorialError = ref(false)
+
+async function loadProjects() {
+  try {
+    const response = await fetch('/api/professionnel/projets', {
+      headers: { Authorization: 'Bearer ' + auth.token },
+    })
+    if (!response.ok) throw new Error()
+    projects.value = await response.json()
+    projectError.value = false
+  } catch {
+    projectError.value = true
+  }
+}
+
+onMounted(() => {
+  if (auth.token && (auth.user?.role === 'professionnel' || auth.user?.role === 'admin')) {
+    loadProjects()
+    fetch('/api/annonces-publiees', { headers: { Authorization: 'Bearer ' + auth.token } })
+      .then((response) => {
+        if (!response.ok) throw new Error()
+        return response.json()
+      })
+      .then((items) => { availableCount.value = items.length })
+      .catch(() => { availableCount.value = null })
+  }
+})
 
 const metrics = computed(() => [
   { key: 'projects', value: projects.value.length },
@@ -28,19 +60,44 @@ const metrics = computed(() => [
 ])
 
 function sectionLink(item) {
+  if (item === 'materials') return { name: 'listings' }
   return { name: 'professional-space', query: { section: item === 'overview' ? undefined : item } }
+}
+
+function sectionName(item) {
+  if (item === 'listings') return 'Mes annonces'
+  if (item === 'campaigns') return 'Campagnes publicitaires'
+  return t('professional.sections.' + item)
+}
+
+async function finishTutorial() {
+  try {
+    await auth.updateAccount('/tutoriel-professionnel', {})
+    tutorialError.value = false
+  } catch {
+    tutorialError.value = true
+  }
 }
 </script>
 
 <template>
   <main class="professional-page">
-    <div class="professional-shell">
+    <div v-if="!auth.user" class="professional-shell">
+      <h1>Espace professionnel et artisan</h1>
+      <p>Connectez-vous pour accéder à cet espace.</p>
+      <RouterLink class="pro-button" to="/login">Se connecter</RouterLink>
+    </div>
+    <div v-else-if="auth.user.role !== 'professionnel' && auth.user.role !== 'admin'" class="professional-shell">
+      <h1>Accès réservé aux professionnels et artisans</h1>
+    </div>
+    <div v-else class="professional-shell">
       <header class="pro-heading">
         <div>
           <p class="pro-eyebrow">{{ t('professional.kicker') }}</p>
           <h1>{{ t('professional.greeting', { name: displayName }) }}</h1>
           <p class="pro-heading-copy">{{ t('professional.intro') }}</p>
         </div>
+        <button class="pro-button pro-button-secondary" type="button" @click="tutorial?.open()">Guide de visite</button>
         <span class="pro-account-chip"
           ><span aria-hidden="true" class="pro-account-dot"></span
           >{{ t('professional.accountType') }}</span
@@ -57,7 +114,7 @@ function sectionLink(item) {
             :class="{ active: section === item }"
           >
             <span class="pro-nav-index" aria-hidden="true">{{ index + 1 }}</span>
-            {{ t('professional.sections.' + item) }}
+            {{ sectionName(item) }}
           </RouterLink>
         </nav>
 
@@ -65,8 +122,10 @@ function sectionLink(item) {
           <div class="pro-section-heading">
             <div>
               <p class="pro-eyebrow">{{ t('professional.sectionLabel') }}</p>
-              <h2 id="pro-section-title">{{ t('professional.sections.' + section) }}</h2>
-              <p>{{ t('professional.descriptions.' + section) }}</p>
+              <h2 id="pro-section-title">{{ sectionName(section) }}</h2>
+              <p v-if="section === 'listings'">Créez et suivez vos annonces de don ou de vente.</p>
+              <p v-else-if="section === 'campaigns'">Gérez la mise en avant de vos projets.</p>
+              <p v-else>{{ t('professional.descriptions.' + section) }}</p>
             </div>
             <RouterLink
               v-if="section === 'overview'"
@@ -118,25 +177,29 @@ function sectionLink(item) {
                     <p class="pro-eyebrow">{{ t('professional.overview.marketEyebrow') }}</p>
                     <h3>{{ t('professional.sections.materials') }}</h3>
                   </div>
-                  <RouterLink class="pro-text-link" :to="sectionLink('materials')">{{
+                  <RouterLink class="pro-text-link" :to="{ name: 'listings' }">{{
                     t('professional.actions.viewAll')
                   }}</RouterLink>
                 </div>
-                <p class="pro-panel-message">{{ t('professional.materials.unavailable') }}</p>
+                <p v-if="availableCount !== null" class="pro-panel-message">{{ availableCount }} annonce(s) disponible(s).</p>
+                <p v-else class="pro-panel-message">Impossible de charger les annonces.</p>
               </section>
             </div>
           </template>
 
-          <ProfessionalMaterials v-else-if="section === 'materials'" />
+          <div v-else-if="section === 'listings'" class="particular-page pro-listings"><ParticularListings /></div>
           <ProfessionalContainers v-else-if="section === 'containers'" />
           <ProfessionalProjects
             v-else-if="section === 'projects'"
             :projects="projects"
             @changed="projects = $event"
           />
-          <ProfessionalSubscription v-else-if="section === 'subscription'" />
+          <ProfessionalCampaigns v-else-if="section === 'campaigns'" :projects="projects" />
         </section>
       </div>
+      <p v-if="projectError" role="alert">Impossible de charger les projets. <button type="button" @click="loadProjects">Réessayer</button></p>
+      <p v-if="tutorialError" role="alert">Impossible d’enregistrer la fin du guide.</p>
+      <ProfessionalTutorial ref="tutorial" :first-visit="auth.user.role === 'professionnel' && !auth.user.tutoriel_professionnel_vu" @finished="finishTutorial" />
     </div>
   </main>
 </template>

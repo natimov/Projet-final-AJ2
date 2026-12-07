@@ -120,6 +120,41 @@ function demanderSignalement(item, event) {
   dialogue.value?.showModal()
 }
 
+async function supprimerMessage(item, event) {
+  fermerMenu(event)
+  if (!window.confirm('Supprimer ce message ?')) return
+  try {
+    await requete('forum/messages/' + item.ID, 'DELETE')
+    messages.value = messages.value.filter((message) => message.ID !== item.ID)
+    if (modification.value?.ID === item.ID) { modification.value = null; contenu.value = '' }
+    confirmation.value = 'Message supprimé.'
+  } catch (e) { erreur.value = e.message }
+}
+
+async function supprimerDiscussion(item, event) {
+  fermerMenu(event)
+  if (!window.confirm('Supprimer cette discussion et ses messages ?')) return
+  try {
+    await requete('forum/sujets/' + item.ID, 'DELETE')
+    if (sujet.value?.ID === item.ID) {
+      sujet.value = null
+      messages.value = []
+      await router.replace({ name: 'forum' })
+    }
+    await chargerSujets()
+    confirmation.value = 'Discussion supprimée.'
+  } catch (e) { erreur.value = e.message }
+}
+
+async function verrouillerDiscussion(item, event) {
+  fermerMenu(event)
+  try {
+    const data = await requete('moderation/sujets/' + item.ID + '/verrouillage', 'PUT', { verrouille: !item.verrouille })
+    if (sujet.value?.ID === item.ID) sujet.value = data
+    await chargerSujets()
+  } catch (e) { erreur.value = e.message }
+}
+
 async function envoyerSignalement() {
   if (!signalement.value || !motif.value) return
   envoi.value = true
@@ -248,6 +283,13 @@ onUnmounted(() => clearInterval(actualisation))
                   >●</span
                 >
               </button>
+              <details v-if="auth.user?.role === 'admin'" class="forum-menu forum-topic-menu">
+                <summary :aria-label="'Actions pour ' + item.titre">•••</summary>
+                <div class="forum-menu-panel">
+                  <button type="button" @click="verrouillerDiscussion(item, $event)">{{ t(item.verrouille ? 'forum.unlock' : 'forum.lock') }}</button>
+                  <button type="button" @click="supprimerDiscussion(item, $event)">Supprimer la discussion</button>
+                </div>
+              </details>
             </li>
           </ul>
         </aside>
@@ -316,19 +358,16 @@ onUnmounted(() => clearInterval(actualisation))
                       <summary :aria-label="t('forum.messageActions')">•••</summary>
                       <div class="forum-menu-panel">
                         <button
-                          v-if="
-                            item.auteur_id === auth.user?.ID ||
-                            auth.user?.role === 'admin' ||
-                            auth.user?.role === 'salarie'
-                          "
+                          v-if="item.auteur_id === auth.user?.ID"
                           type="button"
                           @click="modifier(item, $event)"
                         >
                           {{ t('admin.edit') }}
                         </button>
-                        <button type="button" @click="demanderSignalement(item, $event)">
+                        <button v-if="item.auteur_id !== auth.user?.ID" type="button" @click="demanderSignalement(item, $event)">
                           {{ t('forum.report') }}
                         </button>
+                        <button v-if="auth.user?.role === 'admin' || item.auteur_id === auth.user?.ID" type="button" @click="supprimerMessage(item, $event)">Supprimer</button>
                       </div>
                     </details>
                   </div>

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/auth'
 import FormationsSalarie from '../components/salarie/FormationsSalarie.vue'
 import ValidationFormations from '../components/salarie/ValidationFormations.vue'
+import ValidationProjets from '../components/salarie/ValidationProjets.vue'
 import PlanningSalarie from '../components/salarie/PlanningSalarie.vue'
 import ConseilsSalarie from '../components/salarie/ConseilsSalarie.vue'
 import ModerationSalarie from '../components/salarie/ModerationSalarie.vue'
@@ -25,6 +26,7 @@ const navigation = computed(() => {
   const items = [...sections]
   items.push('validation')
   items.push('check')
+  items.push('promotions')
   return items
 })
 const section = computed(() =>
@@ -42,7 +44,7 @@ const refresh = ref(0)
 const content = ref(null)
 const tutorial = ref(null)
 const tutorialStep = ref(0)
-const tutorSteps = navigation.value.filter((item) => item !== 'check')
+const tutorSteps = navigation.value.filter((item) => item !== 'check' && item !== 'promotions')
 const author = computed(() => [auth.user?.prenom, auth.user?.nom].filter(Boolean).join(' '))
 const displayName = computed(() => auth.user?.prenom || t('employee.member'))
 const links = computed(() => navigation.value.filter((item) => item !== 'overview'))
@@ -58,6 +60,12 @@ function saveItems(name, items) {
 
 function sectionLink(item) {
   return { name: 'employee-space', query: { section: item === 'overview' ? undefined : item } }
+}
+
+function sectionName(item) {
+  if (item === 'check') return t('particular.deposits.checkTitle')
+  if (item === 'promotions') return 'Mises en avant des projets'
+  return t('employee.sections.' + item)
 }
 
 function stateName(value) {
@@ -245,9 +253,7 @@ onMounted(() => {
             :aria-current="section === item ? 'page' : null"
             :class="{ active: section === item }"
             >{{
-              item === 'check'
-                ? t('particular.deposits.checkTitle')
-                : t('employee.sections.' + item)
+              sectionName(item)
             }}</RouterLink
           >
         </nav>
@@ -259,9 +265,7 @@ onMounted(() => {
         >
           <h2 id="employee-section-title">
             {{
-              section === 'check'
-                ? t('particular.deposits.checkTitle')
-                : t('employee.sections.' + section)
+              sectionName(section)
             }}
           </h2>
           <template v-if="section === 'overview'"
@@ -270,12 +274,10 @@ onMounted(() => {
               <li v-for="item in links" :key="item" class="e-panel">
                 <h3>
                   <RouterLink :to="sectionLink(item)">{{
-                    item === 'check'
-                      ? t('particular.deposits.checkTitle')
-                      : t('employee.sections.' + item)
+                    sectionName(item)
                   }}</RouterLink>
                 </h3>
-                <p v-if="item !== 'check'">{{ t('employee.descriptions.' + item) }}</p>
+                <p v-if="item !== 'check' && item !== 'promotions'">{{ t('employee.descriptions.' + item) }}</p>
               </li>
             </ul></template
           >
@@ -323,6 +325,7 @@ onMounted(() => {
             <ModerationSalarie v-if="section === 'moderation'" />
             <ValidationFormations v-if="section === 'validation' && employeeAccess" />
             <CheckDepotsView v-if="section === 'check' && employeeAccess" embedded />
+            <ValidationProjets v-if="section === 'promotions' && employeeAccess" />
           </template>
         </section>
       </div>
