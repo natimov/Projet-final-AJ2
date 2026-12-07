@@ -45,7 +45,45 @@
     "welcome": "BIENVENUE",
     "joinTitle": "Envie de participer ?",
     "joinText": "Créez un compte pour découvrir votre espace UpcycleConnect.",
-    "joinButton": "Rejoindre le projet"
+    "joinButton": "Rejoindre le projet",
+    "feed": {
+      "tagline": "RÉEMPLOI · PARTAGE · CRÉATIVITÉ",
+      "intro": "Découvrez des objets, partagez vos idées et donnez vie à de nouveaux projets avec la communauté UpcycleConnect.",
+      "space": "Accéder à mon espace",
+      "discoverListings": "Découvrir les annonces",
+      "heroLabel": "UNE COMMUNAUTÉ QUI AGIT",
+      "heroTitle": "Un objet, de nouvelles possibilités.",
+      "heroText": "Donnez, récupérez ou transformez les objets qui vous entourent.",
+      "discoverProjects": "Découvrir les projets",
+      "discoverLabel": "À DÉCOUVRIR",
+      "nearby": "Des annonces près de vous",
+      "latest": "Les dernières annonces",
+      "listingsText": "Des objets à donner ou à vendre, proposés par la communauté.",
+      "previousListings": "Annonces précédentes",
+      "nextListings": "Annonces suivantes",
+      "allListings": "Toutes les annonces",
+      "loadingListings": "Chargement des annonces...",
+      "errorListings": "Impossible de charger les annonces.",
+      "emptyListings": "Aucune annonce publiée pour le moment.",
+      "noPhoto": "Aucune photo",
+      "donation": "Don",
+      "projectsLabel": "L’INSPIRATION EN PARTAGE",
+      "projectsTitle": "Projets à découvrir",
+      "projectsText": "Des idées et des réalisations pour transformer autrement.",
+      "previousProjects": "Projets précédents",
+      "nextProjects": "Projets suivants",
+      "allProjects": "Tous les projets",
+      "loadingProjects": "Chargement des projets...",
+      "errorProjects": "Impossible de charger les projets.",
+      "emptyProjects": "Aucun projet publié pour le moment.",
+      "sponsored": "Sponsorisé",
+      "likes": "J’aime",
+      "communityLabel": "LA COMMUNAUTÉ",
+      "communityTitle": "Une idée à partager ?",
+      "communityText": "Échangez autour de vos réalisations et découvrez les conseils de la communauté.",
+      "forum": "Découvrir le forum",
+      "retry": "Réessayer"
+    }
   },
   "about": {
     "title": "À propos d’UpcycleConnect",
@@ -622,7 +660,7 @@
       "adminTitle": "Validation des annonces",
       "adminError": "Action impossible. Vérifiez que le motif est renseigné si nécessaire, puis réessayez.",
       "adminEmpty": "Aucune annonce.",
-      "author": "Identifiant du particulier :",
+      "author": "Auteur :",
       "approve": "Valider",
       "refuse": "Refuser",
       "requestChanges": "Demander une modification",
@@ -634,12 +672,26 @@
         "approved": "Validée",
         "refused": "Refusée",
         "changes_requested": "Modification demandée",
+        "reserved": "Réservée",
         "sold": "Vendue",
         "archived": "Archivée"
       },
       "refresh": "Actualiser",
       "publicTitle": "Annonces",
-      "publicEmpty": "Aucune annonce publiée pour le moment."
+      "publicEmpty": "Aucune annonce publiée pour le moment.",
+      "unknownAuthor": "Membre UpcycleConnect",
+      "approvedTitle": "Annonces publiées",
+      "recentSalesTitle": "Dernières ventes",
+      "noRecentSales": "Aucune vente récente.",
+      "soldOn": "Vendue le",
+      "workshopsTitle": "Ateliers à découvrir",
+      "workshopsLoading": "Chargement des ateliers…",
+      "workshopsError": "Impossible de charger les ateliers.",
+      "workshopsEmpty": "Aucun atelier publié pour le moment.",
+      "workshopsPrevious": "Ateliers précédents",
+      "workshopsNext": "Ateliers suivants",
+      "workshopsFree": "Gratuit",
+      "workshopsLabel": "Atelier"
     },
     "deposits": {
       "loading": "Chargement des dépôts…",
@@ -668,26 +720,12 @@
         "draft": "Brouillon",
         "pending": "En attente",
         "approved": "Acceptée",
+        "available": "Déposé et disponible",
+        "reserved": "Réservé par un professionnel",
         "recovered": "Récupéré",
         "refused": "Refusée"
       },
       "checkHint": "Avant d’accepter, renseignez les informations du conteneur et les codes fournis par le service Check."
-    }
-  },
-  "professional": {
-    "kicker": "ESPACE PROFESSIONNEL",
-    "greeting": "Bonjour, {name} !",
-    "member": "atelier partenaire",
-    "accountType": "Artisan · professionnel",
-    "intro": "Retrouvez les matières à transformer, vos retraits et les projets qui donnent une seconde vie aux objets.",
-    "sectionLabel": "VOTRE ESPACE",
-    "navigation": "Navigation de l’espace professionnel",
-    "sections": {
-      "overview": "Vue d’ensemble",
-      "materials": "Objets disponibles",
-      "containers": "Retraits en conteneur",
-      "projects": "Projets d’upcycling",
-      "subscription": "Abonnement"
     },
     "descriptions": {
       "overview": "Un aperçu de vos projets et des objets disponibles.",
@@ -708,15 +746,6 @@
       "loading": "Chargement des projets…",
       "error": "Impossible de charger vos projets. Réessayez.",
       "empty": "Vous n’avez pas encore de projet."
-    },
-    "overview": {
-      "metrics": {
-        "projects": "Projets suivis",
-        "completed": "Projets terminés"
-      },
-      "projectsEyebrow": "Vos réalisations",
-      "projectsTitle": "Projets récents",
-      "marketEyebrow": "À découvrir"
     },
     "materials": {
       "unavailableTitle": "Catalogue indisponible",
@@ -839,5 +868,107 @@
     "empty": "Aucune notification.",
     "read": "Marquer comme lu",
     "error": "Impossible de charger les notifications."
+  },
+  "professional": {
+    "kicker": "ESPACE PROFESSIONNEL",
+    "greeting": "Bonjour, {name} !",
+    "member": "atelier partenaire",
+    "accountType": "Artisan · professionnel",
+    "intro": "Retrouvez les matières à transformer, vos retraits et les projets qui donnent une seconde vie aux objets.",
+    "sectionLabel": "VOTRE ESPACE",
+    "navigation": "Navigation de l’espace professionnel",
+    "sections": {
+      "overview": "Vue d’ensemble",
+      "materials": "Objets disponibles",
+      "containers": "Retraits en conteneur",
+      "projects": "Projets d’upcycling",
+      "subscription": "Abonnement"
+    },
+    "descriptions": {
+      "overview": "Un aperçu de vos projets et des objets disponibles.",
+      "materials": "Parcourez les annonces et repérez les matières utiles à votre prochain projet.",
+      "containers": "Retrouvez les informations nécessaires à la récupération des objets.",
+      "projects": "Présentez vos réalisations et suivez leur progression.",
+      "subscription": "Consultez votre abonnement et votre facturation."
+    },
+    "actions": {
+      "viewAll": "Tout voir",
+      "viewProjects": "Voir mes projets",
+      "retry": "Réessayer"
+    },
+    "states": {
+      "signedOut": "Connectez-vous avec un compte professionnel pour consulter vos projets.",
+      "restricted": "Cette fonction est réservée aux comptes professionnels.",
+      "sessionExpired": "Votre session a expiré. Reconnectez-vous pour consulter vos projets.",
+      "loading": "Chargement des projets…",
+      "error": "Impossible de charger vos projets. Réessayez.",
+      "empty": "Vous n’avez pas encore de projet."
+    },
+    "overview": {
+      "metrics": {
+        "projects": "Projets suivis",
+        "completed": "Projets terminés"
+      },
+      "projectsEyebrow": "Vos réalisations",
+      "projectsTitle": "Projets récents",
+      "marketEyebrow": "À découvrir"
+    },
+    "materials": {
+      "unavailableTitle": "Catalogue indisponible",
+      "unavailable": "Le catalogue des annonces n’est pas encore disponible.",
+      "categories": {
+        "wood": "Bois",
+        "textile": "Textile",
+        "metal": "Métal",
+        "plastic": "Plastique",
+        "other": "Autre"
+      },
+      "search": "Rechercher un objet",
+      "all": "Toutes les matières"
+    },
+    "containers": {
+      "unavailableTitle": "Suivi des retraits indisponible",
+      "unavailable": "Les informations de retrait en conteneur ne sont pas encore disponibles.",
+      "code": "Code de retrait",
+      "validate": "Valider le code"
+    },
+    "projects": {
+      "new": "Nouveau projet",
+      "formTitle": "Créer un projet",
+      "editTitle": "Modifier le projet",
+      "titleLabel": "Nom du projet",
+      "categoryLabel": "Matière principale",
+      "chooseCategory": "Choisir une matière",
+      "statusLabel": "État du projet",
+      "descriptionLabel": "Description",
+      "status": {
+        "en_preparation": "En préparation",
+        "en_cours": "En cours",
+        "termine": "Terminé"
+      },
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "formError": "Ajoutez un nom et une description pour continuer.",
+      "saveError": "Impossible d’enregistrer le projet. Réessayez.",
+      "deleteError": "Impossible de supprimer le projet. Réessayez.",
+      "saved": "Le projet a été enregistré.",
+      "deleted": "Le projet a été supprimé.",
+      "confirmDelete": "Supprimer le projet « {name} » ?",
+      "impactLabel": "Matière réemployée (kg)",
+      "impactValue": "{weight} kg de matière réemployée",
+      "beforePhoto": "Photo avant",
+      "afterPhoto": "Photo après",
+      "feature": "Demander une mise en avant",
+      "featured": "Demande de mise en avant"
+    },
+    "subscription": {
+      "unavailableTitle": "Gestion de l’abonnement indisponible",
+      "unavailable": "Les abonnements et la facturation ne sont pas encore disponibles.",
+      "plan": "Mon abonnement",
+      "contracts": "Mes contrats",
+      "invoices": "Mes factures"
+    }
   }
 }

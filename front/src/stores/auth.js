@@ -24,7 +24,25 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.setItem('user', JSON.stringify(data.user))
   }
 
-  function logout() {
+  async function logout() {
+    if ('serviceWorker' in navigator && localStorage.getItem('upcycleconnect:push-user') === String(user.value?.ID)) {
+      try {
+        const registration = await navigator.serviceWorker.getRegistration('/')
+        const subscription = await registration?.pushManager.getSubscription()
+        if (subscription) {
+          try {
+            await fetch('/api/notifications-push', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token.value },
+              body: JSON.stringify({ endpoint: subscription.endpoint }),
+              signal: AbortSignal.timeout(3000),
+            })
+          } catch {}
+          await subscription.unsubscribe()
+        }
+      } catch {}
+      localStorage.removeItem('upcycleconnect:push-user')
+    }
     token.value = null
     user.value = null
     localStorage.removeItem('token')

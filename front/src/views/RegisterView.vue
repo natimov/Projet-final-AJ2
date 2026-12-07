@@ -11,6 +11,7 @@ const password = ref('')
 const telephone = ref('')
 const adresse = ref('')
 const ville = ref('')
+const role = ref('particulier')
 const errorMessage = ref('')
 
 const authStore = useAuthStore()
@@ -29,6 +30,7 @@ async function handleSubmit() {
       telephone: telephone.value,
       adresse: adresse.value,
       ville: ville.value,
+      role: role.value,
     })
     router.push('/login')
   } catch {
@@ -42,6 +44,13 @@ async function handleSubmit() {
     <h1>{{ t('auth.registerTitle') }}</h1>
 
     <form @submit.prevent="handleSubmit">
+      <div>
+        <label for="role">Type de compte</label>
+        <select id="role" v-model="role">
+          <option value="particulier">Particulier</option>
+          <option value="professionnel">Professionnel et artisan</option>
+        </select>
+      </div>
       <div>
         <label for="nom">{{ t('auth.lastName') }}</label>
         <input id="nom" v-model="nom" type="text" required />

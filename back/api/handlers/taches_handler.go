@@ -44,10 +44,12 @@ func ActualiserActivites() {
 func DemarrerTaches() {
 	go func() {
 		ActualiserActivites()
+		ActualiserAbonnements()
 		ticker := time.NewTicker(time.Minute)
 		defer ticker.Stop()
 		for range ticker.C {
 			ActualiserActivites()
+			ActualiserAbonnements()
 		}
 	}()
 	go func() {

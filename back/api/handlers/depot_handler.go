@@ -263,7 +263,7 @@ func ConfirmerRecuperation(c *gin.Context) {
 		return
 	}
 	resultat := database.DB.Model(&models.Depot{}).
-		Where("id = ? AND statut = ?", id, "approved").
+		Where("id = ? AND statut = ?", id, "reserved").
 		Updates(map[string]interface{}{"statut": "recovered", "notification": true})
 	if resultat.Error != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de confirmer la récupération"})

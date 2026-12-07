@@ -13,6 +13,7 @@ const saving = ref(false)
 const reading = ref(false)
 const error = ref('')
 const feedback = ref('')
+const contact = ref({})
 const categories = ['wood', 'metal', 'textile', 'plastic', 'other']
 const conditions = ['good', 'used', 'repair']
 
@@ -46,6 +47,7 @@ function edit(record) {
         title: '',
         description: '',
         category: '',
+        project_idea: '',
         condition: '',
         location: '',
         type: 'donation',
@@ -100,6 +102,15 @@ async function markRead(record) {
     record.notification = false
   } catch {
     error.value = 'saveError'
+  }
+}
+
+async function showContact(record) {
+  try {
+    const data = await request('/' + record.ID + '/contact')
+    contact.value = { id: record.ID, value: data.nom + ' - ' + data.email }
+  } catch {
+    contact.value = { id: record.ID, value: 'Impossible de charger le contact.' }
   }
 }
 
@@ -172,6 +183,9 @@ onMounted(load)
       >{{ t('particular.requests.description')
       }}<textarea v-model.trim="form.description" maxlength="1000" rows="3" required />
     </label>
+    <label class="p-wide">Idée de projet possible
+      <input v-model.trim="form.project_idea" maxlength="120" placeholder="Ex. : étagère, décoration..." />
+    </label>
     <label
       >{{ t('particular.requests.category')
       }}<select v-model="form.category" required>
@@ -211,6 +225,7 @@ onMounted(load)
         step="0.01"
         required
     /></label>
+    <p v-if="form.type === 'sale'" class="p-wide">Une commission de 5 % sera déduite du prix en cas de vente.</p>
     <label class="p-wide"
       >{{ t('particular.requests.photos')
       }}<input
@@ -292,7 +307,15 @@ onMounted(load)
         </button>
       </div>
       <p v-else-if="record.reason">{{ t('particular.listings.reason') }} : {{ record.reason }}</p>
-      <div v-if="!['sold', 'archived'].includes(record.status)" class="p-actions">
+      <p v-if="record.status === 'sold' && record.type === 'sale' && record.commission_centimes > 0">
+        Commission : {{ n(record.commission_centimes / 100, { style: 'currency', currency: 'EUR' }) }} -
+        Montant reçu : {{ n(record.price - record.commission_centimes / 100, { style: 'currency', currency: 'EUR' }) }}
+      </p>
+      <div v-if="record.status === 'reserved' || (record.status === 'sold' && record.type === 'sale')">
+        <button type="button" @click="showContact(record)">Voir le contact</button>
+        <p v-if="contact.id === record.ID">{{ contact.value }}</p>
+      </div>
+      <div v-if="!['sold', 'archived', 'reserved'].includes(record.status)" class="p-actions">
         <button
           v-if="record.status === 'draft' && !form"
           class="p-button"
