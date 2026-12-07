@@ -3,6 +3,13 @@ services:
     build: ./back/api
     container_name: meridian-api
     restart: unless-stopped
+    environment:
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_NOT_BEFORE: ${SMTP_NOT_BEFORE:-}
     volumes:
       - ./data:/data
 
