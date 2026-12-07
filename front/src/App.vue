@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import NotificationsMenu from './components/NotificationsMenu.vue'
@@ -21,6 +21,9 @@ watch(
 import { useAuthStore } from './stores/auth'
 
 const authStore = useAuthStore()
+const showParticularSpace = computed(() => !authStore.user || ['particulier', 'admin'].includes(authStore.user.role))
+const showProfessionalSpace = computed(() => !authStore.user || ['professionnel', 'admin'].includes(authStore.user.role))
+const showEmployeeSpace = computed(() => !authStore.user || ['salarie', 'admin'].includes(authStore.user.role))
 const cart = useCartStore()
 watch([() => authStore.token, () => authStore.user?.role], () => cart.load(), { immediate: true })
 import { useRouter } from 'vue-router'
@@ -60,9 +63,9 @@ onClickOutside(profileRef, () => {
         <RouterLink to="/forum">{{ t('forum.title') }}</RouterLink>
         <RouterLink to="/projets">Projets</RouterLink>
         <RouterLink to="/annonces">{{ t('particular.listings.publicTitle') }}</RouterLink>
-        <RouterLink to="/espace-particulier">{{ t('common.privateSpace') }}</RouterLink>
-        <RouterLink to="/espace-professionnel">{{ t('common.professionalSpace') }}</RouterLink>
-        <RouterLink to="/espace-salarie">{{ t('common.employeeSpace') }}</RouterLink>
+        <RouterLink v-if="showParticularSpace" to="/espace-particulier">{{ t('common.privateSpace') }}</RouterLink>
+        <RouterLink v-if="showProfessionalSpace" to="/espace-professionnel">{{ t('common.professionalSpace') }}</RouterLink>
+        <RouterLink v-if="showEmployeeSpace" to="/espace-salarie">{{ t('common.employeeSpace') }}</RouterLink>
         <RouterLink v-if="authStore.user?.role === 'admin'" to="/admin">{{ t('common.admin') }}</RouterLink>
       </nav>
 

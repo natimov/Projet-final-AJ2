@@ -9,6 +9,7 @@ import (
 type Annonce struct {
 	gorm.Model
 	UtilisateurID      uint       `json:"utilisateur_id" gorm:"index"`
+	Auteur             string     `json:"author,omitempty" gorm:"-"`
 	AcquereurID        uint       `json:"acquereur_id"`
 	Titre              string     `json:"title"`
 	Description        string     `json:"description"`

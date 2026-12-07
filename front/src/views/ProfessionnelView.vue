@@ -14,7 +14,7 @@ import '../assets/professionnel.css'
 const route = useRoute()
 const auth = useAuthStore()
 const { t } = useI18n()
-const sections = ['overview', 'listings', 'containers', 'projects', 'campaigns']
+const sections = ['overview', 'listings', 'materials', 'containers', 'projects', 'campaigns']
 const section = computed(() =>
   sections.includes(route.query.section) ? route.query.section : 'overview',
 )
@@ -60,6 +60,7 @@ const metrics = computed(() => [
 ])
 
 function sectionLink(item) {
+  if (item === 'materials') return { name: 'listings' }
   return { name: 'professional-space', query: { section: item === 'overview' ? undefined : item } }
 }
 

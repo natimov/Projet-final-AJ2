@@ -19,7 +19,7 @@ func setupRoutes(router *gin.Engine) {
 	router.GET("/notifications-push/cle", middlewares.AuthRequired(), handlers.GetClePush)
 	router.POST("/notifications-push", middlewares.AuthRequired(), handlers.EnregistrerPush)
 	router.DELETE("/notifications-push", middlewares.AuthRequired(), handlers.SupprimerPush)
-	router.GET("/catalogue", middlewares.AuthRequired(), handlers.GetCatalogue)
+	router.GET("/catalogue", handlers.GetCatalogue)
 	router.GET("/professionnel/projets", middlewares.AuthRequired(), handlers.GetProjets)
 	router.POST("/professionnel/projets", middlewares.AuthRequired(), handlers.EnregistrerProjet)
 	router.PUT("/professionnel/projets/:id", middlewares.AuthRequired(), handlers.EnregistrerProjet)

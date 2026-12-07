@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
@@ -25,6 +26,21 @@ type annonceInput struct {
 	Prix            float64  `json:"price"`
 	Photos          []string `json:"photos"`
 	Statut          string   `json:"status"`
+}
+
+type annoncePublique struct {
+	ID              uint     `json:"ID"`
+	Titre           string   `json:"title"`
+	Description     string   `json:"description"`
+	Categorie       string   `json:"category"`
+	ProjetPotentiel string   `json:"project_idea"`
+	Etat            string   `json:"condition"`
+	Lieu            string   `json:"location"`
+	Type            string   `json:"type"`
+	Prix            float64  `json:"price"`
+	Photos          []string `json:"photos"`
+	Statut          string   `json:"status"`
+	Auteur          string   `json:"author"`
 }
 
 func jsonPhotos(photos []string) (string, error) {
@@ -99,6 +115,27 @@ func contient(values []string, value string) bool {
 	return false
 }
 
+func nomsAuteurs(annonces []models.Annonce) (map[uint]string, error) {
+	noms := map[uint]string{}
+	ids := make([]uint, 0, len(annonces))
+	for _, annonce := range annonces {
+		ids = append(ids, annonce.UtilisateurID)
+	}
+	if len(ids) == 0 {
+		return noms, nil
+	}
+
+	var utilisateurs []models.User
+	err := database.DB.Select("id", "nom", "prenom").Where("id IN ?", ids).Find(&utilisateurs).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, utilisateur := range utilisateurs {
+		noms[utilisateur.ID] = strings.TrimSpace(utilisateur.Prenom + " " + utilisateur.Nom)
+	}
+	return noms, nil
+}
+
 func annonceID(c *gin.Context) (uint64, bool) {
 	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err != nil || id == 0 {
@@ -120,11 +157,27 @@ func GetMesAnnonces(c *gin.Context) {
 
 func GetAnnoncesPubliees(c *gin.Context) {
 	annonces := []models.Annonce{}
-	if err := database.DB.Select("id", "titre", "description", "categorie", "projet_potentiel", "etat", "lieu", "type", "prix", "photos", "statut").Where("statut = ?", "approved").Order("created_at desc").Find(&annonces).Error; err != nil {
+	if err := database.DB.Select("id", "utilisateur_id", "titre", "description", "categorie", "projet_potentiel", "etat", "lieu", "type", "prix", "photos", "statut").Where("statut = ?", "approved").Order("created_at desc").Find(&annonces).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de charger les annonces"})
 		return
 	}
-	c.JSON(http.StatusOK, annonces)
+
+	noms, err := nomsAuteurs(annonces)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de charger les annonces"})
+		return
+	}
+	resultat := make([]annoncePublique, 0, len(annonces))
+	for _, annonce := range annonces {
+		resultat = append(resultat, annoncePublique{
+			ID: annonce.ID, Titre: annonce.Titre, Description: annonce.Description,
+			Categorie: annonce.Categorie, ProjetPotentiel: annonce.ProjetPotentiel,
+			Etat: annonce.Etat, Lieu: annonce.Lieu, Type: annonce.Type,
+			Prix: annonce.Prix, Photos: annonce.Photos, Statut: annonce.Statut,
+			Auteur: noms[annonce.UtilisateurID],
+		})
+	}
+	c.JSON(http.StatusOK, resultat)
 }
 
 func CreateAnnonce(c *gin.Context) {
@@ -248,6 +301,14 @@ func GetAdminAnnonces(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de charger les annonces"})
 		return
 	}
+	noms, err := nomsAuteurs(annonces)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de charger les annonces"})
+		return
+	}
+	for i := range annonces {
+		annonces[i].Auteur = noms[annonces[i].UtilisateurID]
+	}
 	c.JSON(http.StatusOK, annonces)
 }
 
@@ -279,9 +340,12 @@ func DecideAnnonce(c *gin.Context) {
 		"motif":        strings.TrimSpace(donnees.Motif),
 		"notification": true,
 	}
-	resultat := database.DB.Model(&models.Annonce{}).
-		Where("id = ? AND statut IN ?", id, statutsAutorises).
-		Updates(modifications)
+	requete := database.DB.Model(&models.Annonce{}).Where("id = ? AND statut IN ?", id, statutsAutorises)
+	if donnees.Statut == "sold" {
+		requete = requete.Where("type = ?", "sale")
+		modifications["vendu_le"] = time.Now()
+	}
+	resultat := requete.Updates(modifications)
 	if resultat.Error != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de traiter l'annonce"})
 		return

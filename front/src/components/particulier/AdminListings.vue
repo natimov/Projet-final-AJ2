@@ -3,13 +3,28 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../../stores/auth'
 
-const { t, n } = useI18n()
+const { t, n, locale } = useI18n()
 const auth = useAuthStore()
 const items = ref([])
 const pendingItems = computed(() => items.value.filter((item) => item.status === 'pending'))
+const approvedItems = computed(() => items.value.filter((item) => item.status === 'approved' && item.type === 'sale'))
+const latestSales = computed(() => items.value
+  .filter((item) => item.status === 'sold' && item.type === 'sale')
+  .sort((first, second) => saleTime(second) - saleTime(first))
+  .slice(0, 5))
 const error = ref(false)
 const loading = ref(false)
 const reasons = ref({})
+
+function saleTime(item) {
+  return new Date(item.vendu_le || item.UpdatedAt || item.updated_at || item.CreatedAt || 0).getTime()
+}
+
+function saleDate(item) {
+  const date = new Date(saleTime(item))
+  if (Number.isNaN(date.getTime()) || !saleTime(item)) return ''
+  return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(date)
+}
 
 async function load() {
   loading.value = true
@@ -60,7 +75,7 @@ onMounted(load)
       <h3>{{ item.title }}</h3>
       <p>
         {{ t('particular.listings.states.' + item.status) }} · {{ item.location }} ·
-        {{ t('particular.listings.author') }} {{ item.utilisateur_id }}
+        {{ t('particular.listings.author') }} {{ item.author || t('particular.listings.unknownAuthor') }}
       </p>
       <p>{{ item.description }}</p>
       <p>{{ t('particular.categories.' + item.category) }} · {{ t('particular.requests.' + item.condition) }}</p>
@@ -98,6 +113,28 @@ onMounted(load)
         </div>
       </div>
     </article>
+    <section v-if="approvedItems.length" class="annonces-approved">
+      <h3>{{ t('particular.listings.approvedTitle') }}</h3>
+      <article v-for="item in approvedItems" :key="item.ID" class="annonce-admin">
+        <h4>{{ item.title }}</h4>
+        <p>{{ t('particular.listings.author') }} {{ item.author || t('particular.listings.unknownAuthor') }} · {{ item.location }}</p>
+        <button type="button" @click="decide(item, 'sold')">
+          {{ t('particular.listings.markSold') }}
+        </button>
+      </article>
+    </section>
+    <section v-if="!loading && !error" class="annonces-sales">
+      <h3>{{ t('particular.listings.recentSalesTitle') }}</h3>
+      <p v-if="!latestSales.length">{{ t('particular.listings.noRecentSales') }}</p>
+      <article v-for="item in latestSales" :key="item.ID" class="annonce-admin">
+        <h4>{{ item.title }}</h4>
+        <p>{{ t('particular.listings.author') }} {{ item.author || t('particular.listings.unknownAuthor') }} · {{ item.location }}</p>
+        <p>
+          {{ n(item.price, { style: 'currency', currency: 'EUR' }) }}
+          <span v-if="saleDate(item)">{{ t('particular.listings.soldOn') }} {{ saleDate(item) }}</span>
+        </p>
+      </article>
+    </section>
   </section>
 </template>
 
@@ -110,6 +147,12 @@ onMounted(load)
   padding: 1rem;
   border: 1px solid var(--color-border);
   border-radius: 8px;
+}
+.annonces-approved {
+  margin-top: 1.5rem;
+}
+.annonces-sales {
+  margin-top: 1.5rem;
 }
 .annonce-admin p {
   margin: 0.5rem 0;

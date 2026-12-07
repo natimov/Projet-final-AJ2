@@ -7,7 +7,7 @@ import { useRoute, useRouter } from 'vue-router'
 import searchIcon from '../assets/search.svg'
 import '../assets/particulier.css'
 
-const { t, n } = useI18n()
+const { t, n, locale } = useI18n()
 const auth = useAuthStore()
 const cart = useCartStore()
 const route = useRoute()
@@ -27,6 +27,39 @@ const material = ref('')
 const maxPrice = ref(0)
 const conditions = ['good', 'used', 'repair']
 const materials = ['wood', 'metal', 'textile', 'plastic', 'other']
+const workshops = ref([])
+const workshopsLoading = ref(true)
+const workshopsError = ref(false)
+const workshopTrack = ref(null)
+
+async function loadWorkshops() {
+  workshopsLoading.value = true
+  workshopsError.value = false
+  try {
+    const response = await fetch('/api/catalogue')
+    if (!response.ok) throw new Error()
+    const activities = await response.json()
+    workshops.value = activities.filter((activity) => {
+      const type = String(activity.type || '').toLowerCase()
+      const category = String(activity.categorie?.libelle || '').toLowerCase()
+      return type === 'workshop' || type.includes('atelier') || category.includes('atelier')
+    })
+  } catch {
+    workshopsError.value = true
+  } finally {
+    workshopsLoading.value = false
+  }
+}
+
+function scrollWorkshops(direction) {
+  workshopTrack.value?.scrollBy({ left: direction * 300, behavior: 'smooth' })
+}
+
+function workshopDate(value) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+}
 
 const cities = computed(() => {
   const locations = items.value.map((item) => item.location.trim()).filter(Boolean)
@@ -122,7 +155,10 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  loadWorkshops()
+})
 </script>
 
 <template>
@@ -130,6 +166,35 @@ onMounted(load)
     <div class="particular-shell">
       <h1>{{ t('particular.listings.publicTitle') }}</h1>
       <p class="listings-intro">Découvrez les objets proposés par la communauté.</p>
+      <section class="workshop-section" aria-labelledby="workshop-title">
+        <div class="workshop-heading">
+          <h2 id="workshop-title">{{ t('particular.listings.workshopsTitle') }}</h2>
+          <div v-if="workshops.length > 1" class="workshop-controls">
+            <button type="button" :aria-label="t('particular.listings.workshopsPrevious')" @click="scrollWorkshops(-1)">‹</button>
+            <button type="button" :aria-label="t('particular.listings.workshopsNext')" @click="scrollWorkshops(1)">›</button>
+          </div>
+        </div>
+        <p v-if="workshopsLoading" role="status">{{ t('particular.listings.workshopsLoading') }}</p>
+        <p v-else-if="workshopsError" role="alert">{{ t('particular.listings.workshopsError') }}</p>
+        <p v-else-if="!workshops.length" role="status">{{ t('particular.listings.workshopsEmpty') }}</p>
+        <ul v-else ref="workshopTrack" class="workshop-list">
+          <li v-for="activity in workshops" :key="activity.ID">
+            <article class="workshop-card">
+              <img v-if="activity.image_illustration" :src="activity.image_illustration" :alt="activity.nom" />
+              <div v-else class="workshop-placeholder" aria-hidden="true">{{ t('particular.listings.workshopsLabel') }}</div>
+              <div class="workshop-card-body">
+                <h3>{{ activity.nom }}</h3>
+                <p>{{ activity.description }}</p>
+                <p v-if="activity.date || activity.lieu" class="workshop-meta">
+                  <span v-if="activity.date">{{ workshopDate(activity.date) }}</span>
+                  <span v-if="activity.lieu">{{ activity.lieu }}</span>
+                </p>
+                <strong>{{ activity.prix > 0 ? n(activity.prix, { style: 'currency', currency: 'EUR' }) : t('particular.listings.workshopsFree') }}</strong>
+              </div>
+            </article>
+          </li>
+        </ul>
+      </section>
       <p v-if="loading" role="status">{{ t('particular.listings.loading') }}</p>
       <div v-else-if="error" class="p-notice" role="alert">
         <p>{{ t('particular.listings.loadError') }}</p>
@@ -183,6 +248,7 @@ onMounted(load)
               <strong class="listing-title">{{ item.title }}</strong>
               <span class="listing-price">{{ item.type === 'sale' ? n(item.price, { style: 'currency', currency: 'EUR' }) : t('particular.requests.donation') }}</span>
               <span class="listing-location">{{ item.location }}</span>
+              <span class="listing-author">{{ t('particular.listings.author') }} {{ item.author || t('particular.listings.unknownAuthor') }}</span>
             </span>
           </button>
         </li>
@@ -203,6 +269,7 @@ onMounted(load)
           </div>
           <div v-else class="listing-detail-placeholder">Aucune photo disponible</div>
           <p class="listing-detail-price">{{ selected.type === 'sale' ? n(selected.price, { style: 'currency', currency: 'EUR' }) : t('particular.requests.donation') }}</p>
+          <p class="listing-author">{{ t('particular.listings.author') }} {{ selected.author || t('particular.listings.unknownAuthor') }}</p>
           <dl class="listing-details">
             <div><dt>Catégorie</dt><dd>{{ t('particular.categories.' + selected.category) }}</dd></div>
             <div><dt>État</dt><dd>{{ t('particular.requests.' + selected.condition) }}</dd></div>
@@ -232,6 +299,99 @@ onMounted(load)
 <style scoped>
 .listings-intro {
   margin: 0.4rem 0 1.8rem;
+}
+
+.workshop-section {
+  margin: 0 0 2rem;
+}
+
+.workshop-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.8rem;
+}
+
+.workshop-heading h2 {
+  margin: 0;
+  color: #244b38;
+  font-size: 1.35rem;
+}
+
+.workshop-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.workshop-controls button {
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 1px solid #d9e2d6;
+  border-radius: 50%;
+  background: #fff;
+  color: #244b38;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.workshop-list {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  margin: 0;
+  padding: 0 0 0.75rem;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+}
+
+.workshop-list li {
+  flex: 0 0 min(18rem, 80vw);
+  scroll-snap-align: start;
+}
+
+.workshop-card {
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid #d9e2d6;
+  background: #fff;
+}
+
+.workshop-card > img,
+.workshop-placeholder {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  place-items: center;
+  object-fit: cover;
+  background: #eaf0e4;
+  color: #647a69;
+}
+
+.workshop-card-body {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+
+.workshop-card-body h3,
+.workshop-card-body p {
+  margin: 0;
+}
+
+.workshop-card-body p {
+  color: #647a69;
+}
+
+.workshop-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.workshop-card-body strong {
+  color: #244b38;
 }
 
 .listing-filters {
@@ -393,6 +553,7 @@ onMounted(load)
 }
 
 .listing-card {
+  position: relative;
   width: 100%;
   height: 100%;
   padding: 0;
@@ -405,6 +566,11 @@ onMounted(load)
 
 .listing-card:hover .listing-title {
   text-decoration: underline;
+}
+
+.listing-author {
+  color: #647a69;
+  font-size: 0.85rem;
 }
 
 .listing-card:focus-visible, .listing-close:focus-visible {
