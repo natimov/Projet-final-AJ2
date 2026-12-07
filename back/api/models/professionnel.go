@@ -30,6 +30,7 @@ type Projet struct {
 
 type Facture struct {
 	gorm.Model
+	EmailEnvoye   bool           `json:"-"`
 	UtilisateurID uint           `json:"-" gorm:"index"`
 	Numero        string         `json:"numero" gorm:"uniqueIndex"`
 	Description   string         `json:"description"`

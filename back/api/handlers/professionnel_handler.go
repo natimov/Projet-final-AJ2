@@ -405,18 +405,26 @@ func TelechargerFacture(c *gin.Context) {
 		c.JSON(404, gin.H{"error": "Facture introuvable"})
 		return
 	}
+	pdf, err := genererFacturePDF(c.Request.Context(), facture)
+	if err != nil {
+		c.JSON(503, gin.H{"error": "Génération PDF indisponible : vérifiez wkhtmltopdf"})
+		return
+	}
+	c.Header("Content-Disposition", "attachment; filename=facture.pdf")
+	c.Data(200, "application/pdf", pdf)
+}
+
+func genererFacturePDF(parent context.Context, facture models.Facture) ([]byte, error) {
 	presentationFacture(&facture)
 	tmpl, err := template.New("facture").Funcs(template.FuncMap{"prix": func(centimes int64) string { return fmt.Sprintf("%.2f", float64(centimes)/100) }}).Parse(`<html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#244b38;padding:30px}h1{font-size:24px}table{width:100%;border-collapse:collapse;margin:25px 0}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}.total{text-align:right;font-size:18px;font-weight:bold}.notice{padding:12px;background:#edf2e8}</style></head><body><h1>Facture - {{.Description}}</h1><p>Numéro : {{.Numero}}</p><p>Date : {{.CreatedAt.Format "02/01/2006"}}</p><p>Client : {{.Client}}<br>{{.Adresse}}</p><p>{{.Description}}</p>{{if .Lignes}}<table><thead><tr><th>Article</th><th>Prix</th></tr></thead><tbody>{{range .Lignes}}<tr><td>{{.Titre}}</td><td>{{prix .PrixCentimes}} EUR</td></tr>{{end}}</tbody></table>{{end}}<p class="total">Total : {{printf "%.2f" .Montant}} EUR</p></body></html>`)
 	if err != nil {
-		c.JSON(500, gin.H{"error": "Impossible de préparer la facture"})
-		return
+		return nil, err
 	}
 	var html bytes.Buffer
-	if tmpl.Execute(&html, facture) != nil {
-		c.JSON(500, gin.H{"error": "Impossible de préparer la facture"})
-		return
+	if err := tmpl.Execute(&html, facture); err != nil {
+		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 45*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 45*time.Second)
 	defer cancel()
 	programme := os.Getenv("WKHTMLTOPDF_PATH")
 	if programme == "" {
@@ -426,11 +434,9 @@ func TelechargerFacture(c *gin.Context) {
 	cmd.Stdin = &html
 	pdf, err := cmd.Output()
 	if err != nil {
-		c.JSON(503, gin.H{"error": "Génération PDF indisponible : vérifiez wkhtmltopdf"})
-		return
+		return nil, err
 	}
-	c.Header("Content-Disposition", "attachment; filename=facture.pdf")
-	c.Data(200, "application/pdf", pdf)
+	return pdf, nil
 }
 
 func RecupererObjet(c *gin.Context) {
