@@ -1,11 +1,6 @@
 package handlers
 
 import (
-	"crypto/tls"
-	"net"
-	"net/mail"
-	"net/smtp"
-	"os"
 	"strconv"
 	"time"
 
@@ -81,78 +76,6 @@ func rappels() {
 			}
 		}
 	}
-	envoyerNotifications()
+	envoyerFactures()
 	envoyerPush()
-}
-
-func envoyerNotifications() {
-	host, port, from := os.Getenv("SMTP_HOST"), os.Getenv("SMTP_PORT"), os.Getenv("SMTP_FROM")
-	adresseExpediteur, err := mail.ParseAddress(from)
-	if host == "" || port == "" || err != nil || adresseExpediteur.Address != from {
-		return
-	}
-	var notifications []models.Notification
-	if database.DB.Where("email_envoye = ?", false).Order("created_at asc").Limit(100).Find(&notifications).Error != nil {
-		return
-	}
-	for _, n := range notifications {
-		var user models.User
-		if database.DB.First(&user, n.UtilisateurID).Error != nil {
-			continue
-		}
-		adresseDestinataire, err := mail.ParseAddress(user.Email)
-		if err != nil || adresseDestinataire.Address != user.Email {
-			continue
-		}
-		var auth smtp.Auth
-		if os.Getenv("SMTP_USER") != "" {
-			auth = smtp.PlainAuth("", os.Getenv("SMTP_USER"), os.Getenv("SMTP_PASSWORD"), host)
-		}
-		message := []byte("From: " + from + "\r\nTo: " + user.Email + "\r\nSubject: UpcycleConnect\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + n.Message + "\r\n")
-		if envoyerEmail(host, port, from, user.Email, auth, message) == nil {
-			database.DB.Model(&n).Update("email_envoye", true)
-		}
-	}
-}
-
-func envoyerEmail(host, port, from, destinataire string, auth smtp.Auth, message []byte) error {
-	conn, err := net.DialTimeout("tcp", net.JoinHostPort(host, port), 10*time.Second)
-	if err != nil {
-		return err
-	}
-	defer conn.Close()
-	if err := conn.SetDeadline(time.Now().Add(20 * time.Second)); err != nil {
-		return err
-	}
-	client, err := smtp.NewClient(conn, host)
-	if err != nil {
-		return err
-	}
-	defer client.Close()
-	if err := client.StartTLS(&tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}); err != nil {
-		return err
-	}
-	if auth != nil {
-		if err := client.Auth(auth); err != nil {
-			return err
-		}
-	}
-	if err := client.Mail(from); err != nil {
-		return err
-	}
-	if err := client.Rcpt(destinataire); err != nil {
-		return err
-	}
-	writer, err := client.Data()
-	if err != nil {
-		return err
-	}
-	if _, err := writer.Write(message); err != nil {
-		writer.Close()
-		return err
-	}
-	if err := writer.Close(); err != nil {
-		return err
-	}
-	return client.Quit()
 }
