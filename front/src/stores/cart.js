@@ -47,5 +47,15 @@ export const useCartStore = defineStore('cart', () => {
     await load()
   }
 
-  return { articles, loading, error, sessionExpired, load, add }
+  async function addFormation(id) {
+    const auth = useAuthStore()
+    const response = await fetch('/api/professionnel/panier-formation/' + id, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + auth.token },
+    })
+    if (!response.ok) throw new Error()
+    await load()
+  }
+
+  return { articles, loading, error, sessionExpired, load, add, addFormation }
 })

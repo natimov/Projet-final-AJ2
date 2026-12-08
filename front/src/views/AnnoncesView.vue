@@ -6,8 +6,9 @@ import { useCartStore } from '../stores/cart'
 import { useRoute, useRouter } from 'vue-router'
 import searchIcon from '../assets/search.svg'
 import '../assets/particulier.css'
+import ParticularCatalogue from '../components/particulier/ParticularCatalogue.vue'
 
-const { t, n, locale } = useI18n()
+const { t, n } = useI18n()
 const auth = useAuthStore()
 const cart = useCartStore()
 const route = useRoute()
@@ -27,38 +28,44 @@ const material = ref('')
 const maxPrice = ref(0)
 const conditions = ['good', 'used', 'repair']
 const materials = ['wood', 'metal', 'textile', 'plastic', 'other']
-const workshops = ref([])
-const workshopsLoading = ref(true)
-const workshopsError = ref(false)
-const workshopTrack = ref(null)
+const section = computed(() => route.query.section === 'evenements' ? 'evenements' : 'annonces')
+const bookings = ref([])
+const reservationsLoading = ref(false)
+const reservationsError = ref(false)
 
-async function loadWorkshops() {
-  workshopsLoading.value = true
-  workshopsError.value = false
+async function loadReservations() {
+  if (!auth.token) return
+  reservationsLoading.value = true
+  reservationsError.value = false
   try {
-    const response = await fetch('/api/catalogue')
+    const response = await fetch('/api/reservations', { headers: { Authorization: 'Bearer ' + auth.token } })
     if (!response.ok) throw new Error()
-    const activities = await response.json()
-    workshops.value = activities.filter((activity) => {
-      const type = String(activity.type || '').toLowerCase()
-      const category = String(activity.categorie?.libelle || '').toLowerCase()
-      return type === 'workshop' || type.includes('atelier') || category.includes('atelier')
-    })
+    const reservations = await response.json()
+    bookings.value = reservations.map((item) => ({
+      id: item.type + '-' + item.activite_id,
+      reservationId: item.id,
+      status: item.statut,
+    }))
   } catch {
-    workshopsError.value = true
+    reservationsError.value = true
   } finally {
-    workshopsLoading.value = false
+    reservationsLoading.value = false
   }
 }
 
-function scrollWorkshops(direction) {
-  workshopTrack.value?.scrollBy({ left: direction * 300, behavior: 'smooth' })
-}
-
-function workshopDate(value) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+async function changeReservation(activity, booking) {
+  const response = await fetch('/api/reservations' + (booking ? '/' + booking.reservationId : ''), {
+    method: booking ? 'DELETE' : 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + auth.token },
+    body: booking ? undefined : JSON.stringify({ type: activity.source, activite_id: activity.sourceId }),
+  })
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}))
+    throw new Error(data.error || '')
+  }
+  const result = booking ? null : await response.json()
+  await loadReservations()
+  return result
 }
 
 const cities = computed(() => {
@@ -157,7 +164,7 @@ async function load() {
 
 onMounted(() => {
   load()
-  loadWorkshops()
+  loadReservations()
 })
 </script>
 
@@ -165,36 +172,21 @@ onMounted(() => {
   <main class="particular-page">
     <div class="particular-shell">
       <h1>{{ t('particular.listings.publicTitle') }}</h1>
-      <p class="listings-intro">Découvrez les objets proposés par la communauté.</p>
-      <section class="workshop-section" aria-labelledby="workshop-title">
-        <div class="workshop-heading">
-          <h2 id="workshop-title">{{ t('particular.listings.workshopsTitle') }}</h2>
-          <div v-if="workshops.length > 1" class="workshop-controls">
-            <button type="button" :aria-label="t('particular.listings.workshopsPrevious')" @click="scrollWorkshops(-1)">‹</button>
-            <button type="button" :aria-label="t('particular.listings.workshopsNext')" @click="scrollWorkshops(1)">›</button>
-          </div>
-        </div>
-        <p v-if="workshopsLoading" role="status">{{ t('particular.listings.workshopsLoading') }}</p>
-        <p v-else-if="workshopsError" role="alert">{{ t('particular.listings.workshopsError') }}</p>
-        <p v-else-if="!workshops.length" role="status">{{ t('particular.listings.workshopsEmpty') }}</p>
-        <ul v-else ref="workshopTrack" class="workshop-list">
-          <li v-for="activity in workshops" :key="activity.ID">
-            <article class="workshop-card">
-              <img v-if="activity.image_illustration" :src="activity.image_illustration" :alt="activity.nom" />
-              <div v-else class="workshop-placeholder" aria-hidden="true">{{ t('particular.listings.workshopsLabel') }}</div>
-              <div class="workshop-card-body">
-                <h3>{{ activity.nom }}</h3>
-                <p>{{ activity.description }}</p>
-                <p v-if="activity.date || activity.lieu" class="workshop-meta">
-                  <span v-if="activity.date">{{ workshopDate(activity.date) }}</span>
-                  <span v-if="activity.lieu">{{ activity.lieu }}</span>
-                </p>
-                <strong>{{ activity.prix > 0 ? n(activity.prix, { style: 'currency', currency: 'EUR' }) : t('particular.listings.workshopsFree') }}</strong>
-              </div>
-            </article>
-          </li>
-        </ul>
-      </section>
+      <nav class="listing-tabs" aria-label="Annonces et événements">
+        <RouterLink :to="{ name: 'listings' }" :aria-current="section === 'annonces' ? 'page' : null">Annonces</RouterLink>
+        <RouterLink :to="{ name: 'listings', query: { section: 'evenements' } }" :aria-current="section === 'evenements' ? 'page' : null">Événements</RouterLink>
+      </nav>
+      <ParticularCatalogue
+        v-if="section === 'evenements'"
+        public-mode
+        :token="auth.token"
+        :bookings="bookings"
+        :save-bookings="() => false"
+        :change-reservation="changeReservation"
+        :reservations-loading="reservationsLoading"
+        :reservations-error="reservationsError"
+      />
+      <template v-else>
       <p v-if="loading" role="status">{{ t('particular.listings.loading') }}</p>
       <div v-else-if="error" class="p-notice" role="alert">
         <p>{{ t('particular.listings.loadError') }}</p>
@@ -292,11 +284,30 @@ onMounted(() => {
           </div>
         </template>
       </dialog>
+      </template>
     </div>
   </main>
 </template>
 
 <style scoped>
+.listing-tabs {
+  display: flex;
+  gap: 1.5rem;
+  border-bottom: 1px solid #d9e2d6;
+  margin: 1.5rem 0;
+}
+
+.listing-tabs a {
+  padding: 0.65rem 0;
+  color: #244b38;
+  text-decoration: none;
+}
+
+.listing-tabs a[aria-current="page"] {
+  border-bottom: 3px solid #244b38;
+  font-weight: bold;
+}
+
 .listings-intro {
   margin: 0.4rem 0 1.8rem;
 }

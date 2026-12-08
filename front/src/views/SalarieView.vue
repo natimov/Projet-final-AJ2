@@ -40,16 +40,36 @@ const {
   authorized.value ? (auth.user?.ID ?? auth.user?.id ?? auth.user?.email) : null,
 )
 const api = ref({ trainings: [], events: [], loading: false, error: '' })
+const adviceOverview = ref({ items: [], loading: false, error: false })
+const moderationOverview = ref({ items: [], loading: false, error: false })
 const refresh = ref(0)
 const content = ref(null)
 const tutorial = ref(null)
 const tutorialStep = ref(0)
-const tutorSteps = navigation.value.filter((item) => item !== 'check' && item !== 'promotions')
+const tutorSteps = navigation.value
 const author = computed(() => [auth.user?.prenom, auth.user?.nom].filter(Boolean).join(' '))
 const displayName = computed(() => auth.user?.prenom || t('employee.member'))
-const links = computed(() => navigation.value.filter((item) => item !== 'overview'))
+const links = computed(() => navigation.value.filter((item) => !['overview', 'training', 'planning', 'advice', 'moderation'].includes(item)))
+const pendingReports = computed(() => moderationOverview.value.items.filter((item) =>
+  item.signalement && !['traite', 'rejete'].includes(item.signalement.statut),
+))
 const trainings = computed(() => [...api.value.trainings, ...drafts.value.trainings])
 const events = computed(() => [...api.value.events, ...drafts.value.events])
+const recentTrainings = computed(() => [...trainings.value].sort((a, b) =>
+  String(b.start || '').localeCompare(String(a.start || '')),
+).slice(0, 4))
+const upcomingEvents = computed(() => [...events.value, ...trainings.value.filter((item) => ['published', 'completed'].includes(item.status))]
+  .filter((item) => item.start && new Date(item.start) >= new Date())
+  .sort((a, b) => new Date(a.start) - new Date(b.start))
+  .slice(0, 4))
+
+function displayDate(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+}
+
 
 function saveItems(name, items) {
   return saveDrafts(
@@ -181,7 +201,33 @@ watch(
   { immediate: true },
 )
 
+watch(
+  [authorized, () => auth.token, section, refresh],
+  ([allowed, token, currentSection], _, onCleanup) => {
+    adviceOverview.value = { items: [], loading: false, error: false }
+    moderationOverview.value = { items: [], loading: false, error: false }
+    if (!allowed || !token || currentSection !== 'overview') return
+    const controller = new AbortController()
+    onCleanup(() => controller.abort())
+    async function loadOverview(state, path) {
+      state.value.loading = true
+      try {
+        const items = await readList(path, controller.signal)
+        if (!controller.signal.aborted) state.value.items = items
+      } catch {
+        if (!controller.signal.aborted) state.value.error = true
+      } finally {
+        if (!controller.signal.aborted) state.value.loading = false
+      }
+    }
+    loadOverview(adviceOverview, 'conseils/mes')
+    loadOverview(moderationOverview, 'moderation/signalements')
+  },
+  { immediate: true },
+)
+
 watch(section, async () => {
+  if (section.value === 'overview') refresh.value++
   await nextTick()
   content.value?.focus()
 })
@@ -268,19 +314,86 @@ onMounted(() => {
               sectionName(section)
             }}
           </h2>
-          <template v-if="section === 'overview'"
-            ><p>{{ t('employee.overview') }}</p>
+          <template v-if="section === 'overview'">
+            <p>{{ t('employee.overview') }}</p>
+            <div v-if="api.loading" class="e-notice" role="status">{{ t('employee.loading') }}</div>
+            <div v-else-if="api.error" class="e-notice" role="alert">
+              <p>{{ t('employee.api.' + api.error) }}</p>
+              <button class="e-button e-secondary" type="button" @click="refresh++">{{ t('employee.retry') }}</button>
+            </div>
+            <div class="e-dashboard">
+              <section class="e-panel">
+                <div class="e-card-head">
+                  <h3>Mes formations et ateliers</h3>
+                  <RouterLink :to="sectionLink('training')">Tout voir</RouterLink>
+                </div>
+                <p v-if="!api.loading && !api.error && !recentTrainings.length">Vous n’avez pas encore créé de session.</p>
+                <ul v-else-if="!api.loading && !api.error" class="e-dashboard-list">
+                  <li v-for="item in recentTrainings" :key="item.id">
+                    <div><strong>{{ item.title }}</strong><p v-if="item.start">{{ displayDate(item.start) }}</p></div>
+                    <span class="e-badge">{{ t('employee.training.status.' + (item.status || 'unknown')) }}</span>
+                  </li>
+                </ul>
+              </section>
+              <section class="e-panel">
+                <div class="e-card-head">
+                  <h3>Mon planning à venir</h3>
+                  <RouterLink :to="sectionLink('planning')">Voir le planning</RouterLink>
+                </div>
+                <p v-if="!api.loading && !api.error && !upcomingEvents.length">Aucune activité à venir dans votre planning.</p>
+                <ul v-else-if="!api.loading && !api.error" class="e-dashboard-list">
+                  <li v-for="item in upcomingEvents" :key="item.id">
+                    <div><strong>{{ item.title }}</strong><p>{{ displayDate(item.start) }}<span v-if="item.location"> · {{ item.location }}</span></p></div>
+                  </li>
+                </ul>
+              </section>
+              <section class="e-panel">
+                <div class="e-card-head">
+                  <h3>{{ t('employee.dashboard.advice') }}</h3>
+                  <RouterLink :to="sectionLink('advice')">{{ t('employee.dashboard.manage') }}</RouterLink>
+                </div>
+                <p v-if="adviceOverview.loading" role="status">{{ t('employee.loading') }}</p>
+                <div v-else-if="adviceOverview.error" role="alert">
+                  <p>{{ t('employee.advice.loadError') }}</p>
+                  <button class="e-text-button" type="button" @click="refresh++">{{ t('employee.retry') }}</button>
+                </div>
+                <p v-else-if="!adviceOverview.items.length">{{ t('employee.dashboard.noAdvice') }}</p>
+                <ul v-else class="e-dashboard-list e-report-preview">
+                  <li v-for="item in adviceOverview.items.slice(0, 4)" :key="item.ID">
+                    <div><strong>{{ item.title }}</strong><p v-if="item.author">{{ item.author }}</p><p>{{ item.content }}</p></div>
+                    <span v-if="['draft', 'scheduled', 'published', 'archived'].includes(item.status)" class="e-badge">{{ t('employee.advice.status.' + item.status) }}</span>
+                  </li>
+                </ul>
+              </section>
+              <section class="e-panel">
+                <div class="e-card-head">
+                  <h3>{{ t('employee.sections.moderation') }}</h3>
+                  <RouterLink :to="sectionLink('moderation')">{{ t('employee.dashboard.viewReports') }}</RouterLink>
+                </div>
+                <p v-if="moderationOverview.loading" role="status">{{ t('employee.loading') }}</p>
+                <div v-else-if="moderationOverview.error" role="alert">
+                  <p>{{ t('employee.dashboard.reportsError') }}</p>
+                  <button class="e-text-button" type="button" @click="refresh++">{{ t('employee.retry') }}</button>
+                </div>
+                <template v-else>
+                  <p v-if="pendingReports.length">{{ t(pendingReports.length === 1 ? 'employee.dashboard.oneReport' : 'employee.dashboard.pendingReports', { count: pendingReports.length }) }}</p>
+                  <p v-else>{{ t('employee.dashboard.noReports') }}</p>
+                  <ul v-if="pendingReports.length" class="e-dashboard-list e-report-preview">
+                    <li v-for="item in pendingReports.slice(0, 3)" :key="item.signalement.ID">
+                      <div><strong>{{ item.message?.auteur }}</strong><p>{{ item.message?.contenu }}</p></div>
+                    </li>
+                  </ul>
+                </template>
+              </section>
+            </div>
+            <h3 class="e-shortcuts-title">Accès rapides</h3>
             <ul class="e-overview">
               <li v-for="item in links" :key="item" class="e-panel">
-                <h3>
-                  <RouterLink :to="sectionLink(item)">{{
-                    sectionName(item)
-                  }}</RouterLink>
-                </h3>
+                <h3><RouterLink :to="sectionLink(item)">{{ sectionName(item) }}</RouterLink></h3>
                 <p v-if="item !== 'check' && item !== 'promotions'">{{ t('employee.descriptions.' + item) }}</p>
               </li>
-            </ul></template
-          >
+            </ul>
+          </template>
           <template v-else>
             <p
               v-if="api.loading && ['training', 'planning'].includes(section)"

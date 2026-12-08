@@ -50,7 +50,7 @@ async function retirer(article) {
   busy.value = true
   error.value = ''
   try {
-    const path = article.type === 'campagne' ? '/panier-campagne/' + article.projet_id : '/panier/' + article.annonce_id
+    const path = article.type === 'campagne' ? '/panier-campagne/' + article.projet_id : article.type === 'formation' ? '/panier-formation/' + article.formation_id : '/panier/' + article.annonce_id
     await request(path, { method: 'DELETE' })
     await load()
   } catch {
@@ -70,7 +70,7 @@ async function payer() {
     confirmation.value = 'Achat confirmé. Facture ' + facture.numero + ' disponible dans vos factures.'
   } catch (e) {
     if (e.message === 'solde insuffisant') error.value = 'Le solde est insuffisant. Vous pouvez recharger votre portefeuille.'
-    else if (e.message === 'objet indisponible' || e.message === 'campagne indisponible') error.value = 'Un article n’est plus disponible. Actualisez votre panier.'
+    else if (e.message === 'objet indisponible' || e.message === 'campagne indisponible' || e.message === 'formation indisponible') error.value = 'Un article n’est plus disponible. Actualisez votre panier.'
     else error.value = e.message
   } finally {
     busy.value = false
@@ -87,7 +87,7 @@ onMounted(load)
       <p v-if="loading">Chargement du panier...</p>
       <p v-else-if="!articles.length">Votre panier est vide.</p>
       <ul v-else class="cart-items">
-        <li v-for="article in articles" :key="article.type === 'campagne' ? 'campagne-' + article.projet_id : 'annonce-' + article.annonce_id" class="cart-item">
+        <li v-for="article in articles" :key="article.type === 'campagne' ? 'campagne-' + article.projet_id : article.type === 'formation' ? 'formation-' + article.formation_id : 'annonce-' + article.annonce_id" class="cart-item">
           <img v-if="article.photos?.length" :src="article.photos[0]" alt="" />
           <div class="cart-item-text">
             <strong>{{ article.titre || 'Objet indisponible' }}</strong>

@@ -107,6 +107,17 @@ func GetPanier(c *gin.Context) {
 		disponible := err == nil && projet.Publie && projet.StatutMiseEnAvant == "acceptee" && (projet.SponsoriseJusqua == nil || !projet.SponsoriseJusqua.After(time.Now()))
 		resultat = append(resultat, gin.H{"type": "campagne", "projet_id": campagne.ProjetID, "titre": "Campagne : " + projet.Titre, "prix": float64(prixPublicite) / 100, "disponible": disponible})
 	}
+	var formations []models.PanierFormation
+	if err := database.DB.Where("utilisateur_id = ?", user.ID).Find(&formations).Error; err != nil {
+		c.JSON(500, gin.H{"error": "Impossible de charger le panier"})
+		return
+	}
+	for _, ligne := range formations {
+		var formation models.Prestation
+		err := database.DB.First(&formation, ligne.PrestationID).Error
+		disponible := err == nil && formationDisponible(database.DB, user.ID, formation)
+		resultat = append(resultat, gin.H{"type": "formation", "formation_id": ligne.PrestationID, "titre": formation.Nom, "prix": formation.Prix, "lieu": formation.Lieu, "disponible": disponible})
+	}
 	c.JSON(200, resultat)
 }
 
@@ -180,6 +191,8 @@ func GetMesAchats(c *gin.Context) {
 }
 
 func PayerPanier(c *gin.Context) {
+	activitesMutex.Lock()
+	defer activitesMutex.Unlock()
 	user, ok := acheteur(c)
 	if !ok {
 		return
@@ -188,21 +201,26 @@ func PayerPanier(c *gin.Context) {
 	err := database.DB.Transaction(func(tx *gorm.DB) error {
 		var articles []models.PanierArticle
 		var campagnes []models.PanierCampagne
+		var formations []models.PanierFormation
 		if err := tx.Where("utilisateur_id = ?", user.ID).Find(&articles).Error; err != nil {
 			return err
 		}
 		if err := tx.Where("utilisateur_id = ?", user.ID).Find(&campagnes).Error; err != nil {
 			return err
 		}
-		if len(articles) == 0 && len(campagnes) == 0 {
+		if err := tx.Where("utilisateur_id = ?", user.ID).Find(&formations).Error; err != nil {
+			return err
+		}
+		if len(articles) == 0 && len(campagnes) == 0 && len(formations) == 0 {
 			return errors.New("panier vide")
 		}
-		if len(articles)+len(campagnes) > 100 {
+		if len(articles)+len(campagnes)+len(formations) > 100 {
 			return errors.New("panier trop grand")
 		}
 		var lignes []models.LigneFacture
 		var annonces []models.Annonce
 		var projets []models.Projet
+		var activites []models.Prestation
 		var total int64
 		for _, article := range articles {
 			var annonce models.Annonce
@@ -214,7 +232,7 @@ func PayerPanier(c *gin.Context) {
 			}
 			prix := int64(math.Round(annonce.Prix * 100))
 			total += prix
-			lignes = append(lignes, models.LigneFacture{Titre: annonce.Titre, PrixCentimes: prix})
+			lignes = append(lignes, models.LigneFacture{Titre: annonce.Titre, PrixCentimes: prix, Type: "Annonce", AuteurID: annonce.UtilisateurID})
 			annonces = append(annonces, annonce)
 		}
 		for _, campagne := range campagnes {
@@ -232,6 +250,16 @@ func PayerPanier(c *gin.Context) {
 			total += prixPublicite
 			lignes = append(lignes, models.LigneFacture{Titre: "Campagne publicitaire : " + projet.Titre, PrixCentimes: prixPublicite})
 		}
+		for _, ligne := range formations {
+			var formation models.Prestation
+			if tx.First(&formation, ligne.PrestationID).Error != nil || !formationDisponible(tx, user.ID, formation) {
+				return errors.New("formation indisponible")
+			}
+			prix := int64(math.Round(formation.Prix * 100))
+			total += prix
+			lignes = append(lignes, models.LigneFacture{Titre: formation.Nom, PrixCentimes: prix, Type: "Activité", AuteurID: formation.AnimateurID})
+			activites = append(activites, formation)
+		}
 		compte, err := portefeuille(tx, user.ID)
 		if err != nil {
 			return err
@@ -242,6 +270,22 @@ func PayerPanier(c *gin.Context) {
 		}
 		if result.RowsAffected == 0 {
 			return errors.New("solde insuffisant")
+		}
+		for _, formation := range activites {
+			maintenant := time.Now()
+			prix := int64(math.Round(formation.Prix * 100))
+			var reservation models.Reservation
+			err := tx.Where("utilisateur_id = ? AND type_activite = ? AND activite_id = ?", user.ID, "offering", formation.ID).First(&reservation).Error
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				reservation = models.Reservation{UtilisateurID: user.ID, TypeActivite: "offering", ActiviteID: formation.ID, Statut: "confirmed", ConfirmeeLe: &maintenant, MontantPayeCentimes: prix}
+				if err := tx.Create(&reservation).Error; err != nil {
+					return err
+				}
+			} else if err != nil {
+				return err
+			} else if err := tx.Model(&reservation).Updates(map[string]interface{}{"statut": "confirmed", "confirmee_le": maintenant, "montant_paye_centimes": prix}).Error; err != nil {
+				return err
+			}
 		}
 		for _, annonce := range annonces {
 			prix := int64(math.Round(annonce.Prix * 100))
@@ -293,11 +337,14 @@ func PayerPanier(c *gin.Context) {
 		if err := tx.Where("utilisateur_id = ?", user.ID).Delete(&models.PanierArticle{}).Error; err != nil {
 			return err
 		}
-		return tx.Where("utilisateur_id = ?", user.ID).Delete(&models.PanierCampagne{}).Error
+		if err := tx.Where("utilisateur_id = ?", user.ID).Delete(&models.PanierCampagne{}).Error; err != nil {
+			return err
+		}
+		return tx.Where("utilisateur_id = ?", user.ID).Delete(&models.PanierFormation{}).Error
 	})
 	if err != nil {
 		switch err.Error() {
-		case "panier vide", "panier trop grand", "objet indisponible", "prix invalide", "solde insuffisant", "campagne indisponible":
+		case "panier vide", "panier trop grand", "objet indisponible", "prix invalide", "solde insuffisant", "campagne indisponible", "formation indisponible":
 			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 		default:
 			c.JSON(500, gin.H{"error": "Impossible de confirmer le paiement"})

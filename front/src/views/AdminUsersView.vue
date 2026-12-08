@@ -16,6 +16,7 @@ const ACTORS = [
 const authStore = useAuthStore()
 const { t } = useI18n()
 
+const section = ref('users')
 const users = ref([])
 const errorMessage = ref('')
 
@@ -86,68 +87,12 @@ function isSelf(user) {
 function closeAllForms() {
   editingUserId.value = null
   banningUserId.value = null
-  creating.value = false
-}
-
-/* ---------- Création ---------- */
-
-const creating = ref(false)
-const createForm = ref(emptyUser())
-
-function emptyUser() {
-  return {
-    nom: '',
-    prenom: '',
-    email: '',
-    password: '',
-    telephone: '',
-    adresse: '',
-    ville: '',
-    role: 'particulier',
-    statut_compte: 'actif',
-    est_animateur_formateur: false,
-    est_moderateur: false,
-    est_responsable_validation: false,
-    est_service_check: false,
-  }
-}
-
-function startCreate() {
-  closeAllForms()
-  createForm.value = emptyUser()
-  creating.value = true
-}
-
-async function submitCreate() {
-  if (!createForm.value.email.trim() || !createForm.value.password) {
-    errorMessage.value = t('admin.credentialsRequired')
-    return
-  }
-
-  errorMessage.value = ''
-
-  try {
-    const response = await fetch('/api/users', {
-      method: 'POST',
-      headers: authHeaders(true),
-      body: JSON.stringify(createForm.value),
-    })
-
-    if (!response.ok) {
-      throw new Error("Impossible de créer l'utilisateur")
-    }
-
-    creating.value = false
-    await fetchUsers()
-  } catch {
-    errorMessage.value = t('admin.createError')
-  }
 }
 
 /* ---------- Édition ---------- */
 
 const editingUserId = ref(null)
-const editForm = ref(emptyUser())
+const editForm = ref({})
 
 const roleOptions = computed(() => {
   const current = editForm.value.role
@@ -278,68 +223,15 @@ onMounted(fetchUsers)
 </script>
 
 <template>
+  <main class="admin-background">
   <div class="admin-page">
-    <header class="admin-header">
-      <h1>{{ t('admin.usersTitle') }}</h1>
-      <button type="button" @click="startCreate">{{ t('admin.newUser') }}</button>
-    </header>
-
+    <nav class="admin-tabs" aria-label="Rubriques d'administration">
+      <button type="button" :aria-pressed="section === 'users'" @click="section = 'users'">Utilisateurs</button>
+      <button type="button" :aria-pressed="section === 'validation'" @click="section = 'validation'">Validation des annonces</button>
+      <button type="button" :aria-pressed="section === 'sales'" @click="section = 'sales'">Dernières ventes</button>
+    </nav>
+    <template v-if="section === 'users'">
     <p v-if="errorMessage" class="admin-error" role="alert">{{ errorMessage }}</p>
-
-    <form v-if="creating" class="admin-form" @submit.prevent="submitCreate">
-      <h2>{{ t('admin.newUser') }}</h2>
-
-      <div class="admin-fields">
-        <label>
-          {{ t('admin.lastName') }}
-          <input v-model.trim="createForm.nom" />
-        </label>
-        <label>
-          {{ t('admin.firstName') }}
-          <input v-model.trim="createForm.prenom" />
-        </label>
-        <label>
-          {{ t('admin.email') }}
-          <input v-model.trim="createForm.email" type="email" required />
-        </label>
-        <label>
-          {{ t('admin.password') }}
-          <input v-model="createForm.password" type="password" required />
-        </label>
-        <label>
-          {{ t('admin.phone') }}
-          <input v-model.trim="createForm.telephone" />
-        </label>
-        <label>
-          {{ t('admin.city') }}
-          <input v-model.trim="createForm.ville" />
-        </label>
-        <label class="admin-wide">
-          {{ t('admin.address') }}
-          <input v-model.trim="createForm.adresse" />
-        </label>
-        <label>
-          {{ t('admin.role') }}
-          <select v-model="createForm.role">
-            <option v-for="role in ROLES" :key="role" :value="role">{{ roleLabel(role) }}</option>
-          </select>
-        </label>
-      </div>
-
-      <fieldset class="admin-actors">
-        <legend>{{ t('admin.actorsTitle') }}</legend>
-        <label v-for="actor in ACTORS" :key="actor" class="admin-check">
-          <input v-model="createForm[actor]" type="checkbox" />
-          {{ t('admin.actors.' + actor) }}
-        </label>
-      </fieldset>
-
-      <div class="admin-actions">
-        <button type="submit">{{ t('admin.create') }}</button>
-        <button type="button" @click="creating = false">{{ t('admin.cancel') }}</button>
-      </div>
-    </form>
-
     <div class="admin-filters">
       <label>
         {{ t('admin.search') }}
@@ -364,6 +256,7 @@ onMounted(fetchUsers)
       <p class="admin-count">{{ t('admin.resultCount', { count: filteredUsers.length }) }}</p>
     </div>
 
+    <div class="admin-table-wrap">
     <table>
       <thead>
         <tr>
@@ -506,9 +399,12 @@ onMounted(fetchUsers)
         </template>
       </tbody>
     </table>
+    </div>
 
-    <AdminListings />
+    </template>
+    <AdminListings v-else :key="section" :section="section" />
   </div>
+  </main>
 </template>
 
 <style scoped>
@@ -518,172 +414,253 @@ onMounted(fetchUsers)
   padding: 0 2rem;
 }
 
-.admin-header {
+.admin-tabs {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-bottom: 1.5rem;
 }
 
-h1 {
-  font-family: var(--font-heading);
-  font-weight: 600;
-  color: var(--color-heading);
-  font-size: 1.6rem;
+.admin-tabs button[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: white;
 }
 
-h2 {
-  font-family: var(--font-heading);
-  font-weight: 600;
-  color: var(--color-heading);
-  font-size: 1.1rem;
-  margin-bottom: 1rem;
+.admin-tabs {
+  gap: 0.25rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #d9e2d6;
 }
 
-.admin-error {
-  margin-bottom: 1rem;
-  padding: 0.7rem 1rem;
-  border: 1px solid #c0392b;
-  border-radius: 4px;
-  color: #c0392b;
-  font-family: var(--font-body);
+.admin-tabs button {
+  padding: 0.65rem 1rem;
+  border-color: transparent;
+  background: transparent;
+  color: #355a47;
   font-size: 0.9rem;
+  font-weight: 600;
 }
 
-.admin-hint {
-  margin-top: 0.5rem;
-  font-family: var(--font-body);
-  font-size: 0.8rem;
-  color: var(--color-text);
+.admin-tabs button[aria-pressed="true"],
+.admin-tabs button:hover:not(:disabled) {
+  background: #244b38;
+  color: #fff;
 }
 
 .admin-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  align-items: end;
+  padding: 1rem;
+  border: 1px solid #d9e2d6;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.admin-filters label:first-child {
+  flex: 1 1 240px;
+}
+
+.admin-filters label,
+.admin-fields label {
+  color: #355a47;
+  font-weight: 600;
+}
+
+.admin-filters input,
+.admin-filters select,
+.admin-fields input,
+.admin-fields select {
+  min-height: 2.5rem;
+  border-color: #b7c9b9;
+  background: #fff;
+  color: #26372d;
 }
 
 .admin-count {
-  margin-left: auto;
-  font-family: var(--font-body);
-  font-size: 0.85rem;
+  padding-bottom: 0.5rem;
+  color: #4f6257;
 }
 
-.admin-form {
-  margin: 1rem 0;
-  padding: 1rem;
-  border: 1px solid var(--color-border);
+.admin-form,
+.admin-table-wrap {
+  background: #fff;
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #d9e2d6;
   border-radius: 8px;
 }
 
-.admin-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0.75rem;
+.admin-table-wrap table {
+  min-width: 800px;
 }
 
-.admin-wide {
-  grid-column: 1 / -1;
+.admin-table-wrap th {
+  padding: 0.9rem 0.7rem;
+  background: #edf3eb;
+  color: #244b38;
 }
 
-.admin-actors {
-  margin-top: 1rem;
-  padding: 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
+.admin-table-wrap td {
+  padding: 0.9rem 0.7rem;
 }
 
-.admin-actors legend,
+.admin-table-wrap tbody tr:hover {
+  background: #f7faf6;
+}
+
+.admin-table-wrap td button {
+  margin: 0 0.3rem 0.3rem 0;
+}
+
+.admin-page button:focus-visible,
+.admin-page input:focus-visible,
+.admin-page select:focus-visible,
+.admin-page :deep(button:focus-visible),
+.admin-page :deep(input:focus-visible) {
+  outline: 3px solid #8eae98;
+  outline-offset: 2px;
+}
+
+.admin-page :deep(.annonces-admin) {
+  margin-top: 0;
+  padding: 1.5rem;
+  border: 1px solid #d9e2d6;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.admin-page :deep(.annonce-admin) {
+  border-color: #d9e2d6;
+  background: #f9fbf8;
+}
+
+.admin-page :deep(.annonce-admin h3),
+.admin-page :deep(.annonce-admin h4) {
+  color: #244b38;
+}
+
+@media (max-width: 650px) {
+  .admin-page {
+    margin-top: 1.5rem;
+    padding: 0 1rem 2rem;
+  }
+
+  .admin-count {
+    margin-left: 0;
+  }
+
+  .admin-page :deep(.annonces-admin) {
+    padding: 1rem;
+  }
+}
+
+
+.admin-background {
+  min-height: calc(100vh - 100px);
+  padding: 3rem 0;
+  background: #1c2922;
+}
+
+.admin-page {
+  --color-primary: #b6d6ba;
+  --color-heading: #edf4ed;
+  --color-text: #cedbd0;
+  --color-border: #496052;
+  --color-border-hover: #91b79a;
+  margin: 0 auto;
+  color: #e3ebe3;
+}
+
+.admin-tabs {
+  border-color: #496052;
+}
+
+.admin-tabs button {
+  color: #d3e2d4;
+}
+
+.admin-tabs button[aria-pressed="true"],
+.admin-tabs button:hover:not(:disabled) {
+  background: #376148;
+  color: #fff;
+}
+
+.admin-filters,
+.admin-form,
+.admin-table-wrap,
+.admin-page :deep(.annonces-admin) {
+  border-color: #496052;
+  background: #293a30;
+  color: #e3ebe3;
+}
+
 .admin-filters label,
-.admin-fields label {
-  font-family: var(--font-body);
-  font-size: 0.8rem;
+.admin-fields label,
+.admin-count {
+  color: #d3e2d4;
 }
 
-.admin-filters label,
-.admin-fields label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+.admin-filters input,
+.admin-filters select,
+.admin-fields input,
+.admin-fields select,
+.admin-page :deep(.annonce-admin input) {
+  border: 1px solid #6c8974;
+  background: #1f3025;
+  color: #f0f5ef;
 }
 
-.admin-check {
-  display: inline-flex !important;
-  flex-direction: row !important;
-  align-items: center;
-  gap: 0.4rem;
-  margin-right: 1rem;
+.admin-filters input::placeholder {
+  color: #b7c8b9;
 }
 
-.admin-actions {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 1rem;
+.admin-table-wrap th {
+  background: #344c3a;
+  color: #edf4ed;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
+.admin-table-wrap td {
+  color: #e3ebe3;
 }
 
-th,
-td {
-  padding: 0.7rem;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid var(--color-border);
-  font-family: var(--font-body);
-  font-size: 0.9rem;
+.admin-table-wrap tbody tr:hover {
+  background: #304638;
 }
 
-th {
-  font-family: var(--font-heading);
-  font-weight: 600;
-  color: var(--color-heading);
-  font-size: 0.85rem;
+.admin-page button,
+.admin-page :deep(.annonce-admin button) {
+  border: 1px solid #8caf96;
+  background: #293f31;
+  color: #eef5ee;
 }
 
-td small {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 0.75rem;
-  opacity: 0.75;
+.admin-page button:hover:not(:disabled),
+.admin-page :deep(.annonce-admin button:hover:not(:disabled)) {
+  background: #416d50;
+  color: #fff;
 }
 
-input,
-select {
-  padding: 0.4rem;
-  border: 1px solid var(--color-border-hover);
-  border-radius: 4px;
-  font-family: var(--font-body);
-  font-size: 0.9rem;
+.admin-page :deep(.annonce-admin) {
+  border-color: #496052;
+  background: #304337;
+  color: #e3ebe3;
 }
 
-.admin-check input {
-  padding: 0;
+.admin-page :deep(.annonce-admin h3),
+.admin-page :deep(.annonce-admin h4) {
+  color: #edf4ed;
 }
 
-button {
-  padding: 0.4rem 0.8rem;
-  border: 1px solid var(--color-primary);
-  border-radius: 4px;
-  background-color: #ffffff;
-  color: var(--color-primary);
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  cursor: pointer;
+@media (max-width: 650px) {
+  .admin-background {
+    padding: 1.5rem 0;
+  }
+
+  .admin-page {
+    margin-top: 0;
+  }
 }
 
-button:hover:not(:disabled) {
-  background-color: var(--color-primary);
-  color: #ffffff;
-}
-
-button:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
 </style>

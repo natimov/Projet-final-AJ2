@@ -24,7 +24,7 @@ func GetCatalogue(c *gin.Context) {
 
 func GetEvenementsPublics(c *gin.Context) {
 	evenements := []models.Evenement{}
-	if err := database.DB.Where("public = ?", true).Find(&evenements).Error; err != nil {
+	if err := database.DB.Select("id", "type", "titre", "date_debut", "date_fin", "lieu", "nombre_places").Where("public = ?", true).Find(&evenements).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible de charger les événements"})
 		return
 	}

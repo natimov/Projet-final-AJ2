@@ -44,6 +44,8 @@ type Facture struct {
 type LigneFacture struct {
 	Titre        string `json:"titre"`
 	PrixCentimes int64  `json:"prix_centimes"`
+	Type         string `json:"type,omitempty"`
+	AuteurID     uint   `json:"auteur_id,omitempty"`
 }
 
 type Portefeuille struct {
@@ -90,6 +92,12 @@ type PanierCampagne struct {
 	ID            uint `gorm:"primaryKey"`
 	UtilisateurID uint `gorm:"uniqueIndex:panier_utilisateur_projet"`
 	ProjetID      uint `gorm:"uniqueIndex:panier_utilisateur_projet"`
+}
+
+type PanierFormation struct {
+	ID            uint `gorm:"primaryKey"`
+	UtilisateurID uint `gorm:"uniqueIndex:panier_utilisateur_formation"`
+	PrestationID  uint `gorm:"uniqueIndex:panier_utilisateur_formation"`
 }
 
 type ProjetCommentaire struct {
