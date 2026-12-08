@@ -1,22 +1,19 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../../stores/auth'
 
 const { t } = useI18n()
 const auth = useAuthStore()
 const route = useRoute()
-const router = useRouter()
 const conseils = ref([])
 const favourites = ref([])
 const loadState = ref('loading')
 const reload = ref(0)
 const search = ref('')
 const category = ref('')
-const onlySaved = ref(false)
-const sharedLink = ref('')
-const copied = ref(false)
+const onlySaved = ref(true)
 const error = ref(false)
 const saving = ref(false)
 const selected = computed(() =>
@@ -89,26 +86,10 @@ async function toggleFavourite(item) {
   }
 }
 
-async function share(item) {
-  const url = new URL(router.resolve(linkTo(item)).href, window.location.origin).href
-  sharedLink.value = url
-  copied.value = false
-  try {
-    await navigator.clipboard.writeText(url)
-    if (selected.value?.ID === item.ID && sharedLink.value === url) copied.value = true
-  } catch {
-    copied.value = false
-  }
-}
-
-watch(selected, () => {
-  sharedLink.value = ''
-  copied.value = false
-})
 </script>
 
 <template>
-  <p>{{ t('particular.overview.advice') }}</p>
+  <p>Retrouvez ici les conseils que vous avez ajoutés à vos favoris.</p>
   <p v-if="loadState === 'loading'" class="p-notice" role="status">
     {{ t('particular.advice.loading') }}
   </p>
@@ -154,15 +135,7 @@ watch(selected, () => {
               )
             }}
           </button>
-          <button type="button" class="p-button p-secondary" @click="share(selected)">
-            {{ t('particular.advice.share') }}
-          </button>
         </div>
-        <label v-if="sharedLink" class="p-share"
-          >{{ t('particular.advice.shareLink') }}
-          <input :value="sharedLink" readonly @focus="$event.target.select()" />
-        </label>
-        <p v-if="copied" role="status">{{ t('particular.advice.copied') }}</p>
       </article>
     </template>
     <template v-else-if="route.query.advice">
@@ -181,10 +154,6 @@ watch(selected, () => {
             </option>
           </select>
         </label>
-        <label class="p-checkbox"
-          ><input v-model="onlySaved" type="checkbox" />
-          {{ t('particular.advice.onlySaved') }}</label
-        >
       </div>
       <ul v-if="visible.length" class="p-grid p-rows">
         <li v-for="item in visible" :key="item.ID" class="p-card">
@@ -196,7 +165,7 @@ watch(selected, () => {
         </li>
       </ul>
       <p v-else class="p-card">
-        {{ t(conseils.length ? 'particular.advice.empty' : 'particular.advice.noPublished') }}
+        Vous n’avez pas encore de conseil en favori.
       </p>
     </template>
   </template>

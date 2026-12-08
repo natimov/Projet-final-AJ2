@@ -1,10 +1,11 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useI18n } from 'vue-i18n'
 
 const auth = useAuthStore()
+const route = useRoute()
 const { t, locale } = useI18n()
 const listings = ref([])
 const projects = ref([])
@@ -14,6 +15,15 @@ const listingsError = ref(false)
 const projectsError = ref(false)
 const listingsRow = ref(null)
 const projectsRow = ref(null)
+const adviceRow = ref(null)
+const adviceDialog = ref(null)
+const advice = ref([])
+const favourites = ref([])
+const selectedAdvice = ref(null)
+const adviceLoading = ref(true)
+const adviceError = ref(false)
+const favouriteError = ref(false)
+const favouriteSaving = ref(false)
 
 const space = computed(() => {
   const roles = {
@@ -61,6 +71,57 @@ async function loadProjects() {
     projectsLoading.value = false
   }
 }
+async function loadAdvice() {
+  adviceLoading.value = true
+  adviceError.value = false
+  try {
+    const response = await fetch('/api/conseils')
+    if (!response.ok) throw new Error()
+    advice.value = await response.json()
+    const item = advice.value.find((entry) => String(entry.ID) === String(route.query.conseil))
+    if (item) openAdvice(item)
+  } catch {
+    adviceError.value = true
+  } finally {
+    adviceLoading.value = false
+  }
+}
+async function loadFavourites() {
+  favourites.value = []
+  if (!auth.token) return
+  try {
+    const response = await fetch('/api/conseils/favoris', { headers: { Authorization: 'Bearer ' + auth.token } })
+    if (!response.ok) throw new Error()
+    favourites.value = await response.json()
+    favouriteError.value = false
+  } catch {
+    favouriteError.value = true
+  }
+}
+function openAdvice(item) {
+  selectedAdvice.value = item
+  if (adviceDialog.value && !adviceDialog.value.open) adviceDialog.value.showModal()
+}
+async function toggleFavourite() {
+  if (!auth.token || !selectedAdvice.value) return
+  const id = selectedAdvice.value.ID
+  const saved = favourites.value.includes(id)
+  favouriteSaving.value = true
+  favouriteError.value = false
+  try {
+    const response = await fetch('/api/conseils/' + id + '/favori', {
+      method: saved ? 'DELETE' : 'PUT',
+      headers: { Authorization: 'Bearer ' + auth.token },
+    })
+    if (!response.ok) throw new Error()
+    favourites.value = saved ? favourites.value.filter((item) => item !== id) : [...favourites.value, id]
+  } catch {
+    favouriteError.value = true
+  } finally {
+    favouriteSaving.value = false
+  }
+}
+watch(() => auth.token, loadFavourites, { immediate: true })
 function scroll(row, direction) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   row?.scrollBy({ left: direction * 300, behavior: reducedMotion ? 'instant' : 'smooth' })
@@ -71,6 +132,7 @@ function sponsored(project) {
 onMounted(() => {
   loadListings()
   loadProjects()
+  loadAdvice()
 })
 </script>
 
@@ -219,6 +281,41 @@ onMounted(() => {
           </RouterLink>
         </div>
       </section>
+
+      <section id="conseils" class="discover-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">À DÉCOUVRIR</p>
+            <h2>Conseils et idées</h2>
+            <p>Découvrez les conseils de la communauté pour donner une nouvelle vie aux objets.</p>
+          </div>
+          <div class="section-actions">
+            <button type="button" aria-label="Conseils précédents" @click="scroll(adviceRow, -1)">‹</button>
+            <button type="button" aria-label="Conseils suivants" @click="scroll(adviceRow, 1)">›</button>
+          </div>
+        </div>
+        <p v-if="adviceLoading" class="state" role="status">Chargement des conseils...</p>
+        <p v-else-if="adviceError" class="state" role="alert">Impossible de charger les conseils. <button type="button" @click="loadAdvice">Réessayer</button></p>
+        <p v-else-if="!advice.length" class="state">Aucun conseil disponible pour le moment.</p>
+        <div v-else ref="adviceRow" class="cards-row">
+          <button v-for="item in advice" :key="item.ID" type="button" class="home-card advice-card" @click="openAdvice(item)">
+            <img v-if="item.images?.length || item.image" :src="item.images?.[0] || item.image" alt="" />
+            <span v-else class="placeholder">Conseil</span>
+            <span class="card-body"><strong>{{ item.title }}</strong><small v-if="item.author">{{ item.author }}</small></span>
+          </button>
+        </div>
+      </section>
+      <dialog ref="adviceDialog" class="advice-dialog" aria-labelledby="advice-title" @close="selectedAdvice = null">
+        <template v-if="selectedAdvice">
+          <div class="advice-dialog-head"><h2 id="advice-title">{{ selectedAdvice.title }}</h2><button type="button" aria-label="Fermer" @click="adviceDialog.close()">✕</button></div>
+          <p v-if="selectedAdvice.author">{{ selectedAdvice.author }}</p>
+          <div class="advice-images"><img v-for="(image, index) in selectedAdvice.images?.length ? selectedAdvice.images : selectedAdvice.image ? [selectedAdvice.image] : []" :key="index" :src="image" :alt="selectedAdvice.title" /></div>
+          <p class="advice-content">{{ selectedAdvice.content }}</p>
+          <p v-if="favouriteError" role="alert">Impossible de charger ou modifier les favoris. Réessayez.</p>
+          <button v-if="auth.token" class="button secondary" type="button" :disabled="favouriteSaving" :aria-pressed="favourites.includes(selectedAdvice.ID)" @click="toggleFavourite">{{ favourites.includes(selectedAdvice.ID) ? 'Retirer des favoris' : 'Ajouter aux favoris' }}</button>
+          <RouterLink v-else class="button secondary" :to="{ path: '/login', query: { redirect: '/?conseil=' + selectedAdvice.ID } }">Se connecter pour ajouter aux favoris</RouterLink>
+        </template>
+      </dialog>
 
       <section class="community">
         <div>
@@ -412,6 +509,29 @@ h2 {
   border-radius: 8px;
   background: #fff;
 }
+.advice-card {
+  padding: 0;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.advice-dialog {
+  width: min(700px, calc(100% - 2rem));
+  max-height: 85vh;
+  margin: auto;
+  padding: 1.5rem;
+  border: 1px solid #d9e2d6;
+  border-radius: 8px;
+  background: #fff;
+  color: #26372d;
+}
+.advice-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+.advice-dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.advice-dialog-head button { padding: 0.4rem; border: 0; background: transparent; color: #244b38; font-size: 1.2rem; cursor: pointer; }
+.advice-images { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+.advice-images img { max-width: 100%; max-height: 300px; object-fit: contain; }
+.advice-content { white-space: pre-line; margin: 1rem 0; }
 .community {
   display: flex;
   align-items: center;

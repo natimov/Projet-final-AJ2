@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/auth'
@@ -14,14 +14,22 @@ import '../assets/professionnel.css'
 const route = useRoute()
 const auth = useAuthStore()
 const { t } = useI18n()
-const sections = ['overview', 'listings', 'materials', 'containers', 'projects', 'campaigns']
+const sections = ['overview', 'listings', 'containers', 'projects', 'campaigns']
 const section = computed(() =>
   sections.includes(route.query.section) ? route.query.section : 'overview',
 )
 const displayName = computed(() => auth.user?.prenom || auth.user?.nom || t('professional.member'))
 const projects = ref([])
 const projectError = ref(false)
-const availableCount = ref(null)
+const listings = ref([])
+const deposits = ref([])
+const overviewLoading = ref(false)
+const listingsError = ref(false)
+const depositsError = ref(false)
+const activeCampaigns = computed(() => projects.value.filter((project) =>
+  project.sponsorise_jusqua && new Date(project.sponsorise_jusqua) > new Date(),
+))
+const reservedDeposits = computed(() => deposits.value.filter((item) => item.status === 'reserved'))
 const tutorial = ref(null)
 const tutorialError = ref(false)
 
@@ -38,18 +46,34 @@ async function loadProjects() {
   }
 }
 
-onMounted(() => {
+async function loadOverview() {
+  overviewLoading.value = true
+  listingsError.value = false
+  depositsError.value = false
+  const headers = { Authorization: 'Bearer ' + auth.token }
+  const results = await Promise.allSettled([
+    fetch('/api/annonces', { headers }).then((response) => {
+      if (!response.ok) throw new Error()
+      return response.json()
+    }),
+    fetch('/api/professionnel/depots', { headers }).then((response) => {
+      if (!response.ok) throw new Error()
+      return response.json()
+    }),
+  ])
+  if (results[0].status === 'fulfilled') listings.value = results[0].value || []
+  else listingsError.value = true
+  if (results[1].status === 'fulfilled') deposits.value = results[1].value || []
+  else depositsError.value = true
+  overviewLoading.value = false
+}
+
+watch([() => auth.token, section], () => {
   if (auth.token && (auth.user?.role === 'professionnel' || auth.user?.role === 'admin')) {
     loadProjects()
-    fetch('/api/annonces-publiees', { headers: { Authorization: 'Bearer ' + auth.token } })
-      .then((response) => {
-        if (!response.ok) throw new Error()
-        return response.json()
-      })
-      .then((items) => { availableCount.value = items.length })
-      .catch(() => { availableCount.value = null })
+    if (section.value === 'overview') loadOverview()
   }
-})
+}, { immediate: true })
 
 const metrics = computed(() => [
   { key: 'projects', value: projects.value.length },
@@ -97,7 +121,7 @@ async function finishTutorial() {
           <h1>{{ t('professional.greeting', { name: displayName }) }}</h1>
           <p class="pro-heading-copy">{{ t('professional.intro') }}</p>
         </div>
-        <button class="pro-button pro-button-secondary" type="button" @click="tutorial?.open()">Guide de visite</button>
+        <button class="pro-button pro-button-secondary" type="button" @click="tutorial?.open()">{{ t('professional.tutorial.open') }}</button>
         <span class="pro-account-chip"
           ><span aria-hidden="true" class="pro-account-dot"></span
           >{{ t('professional.accountType') }}</span
@@ -166,23 +190,62 @@ async function finishTutorial() {
                     </span>
                   </li>
                 </ul>
-                <p v-else class="pro-panel-message" role="status">
+                <p v-else-if="!projectError" class="pro-panel-message" role="status">
                   {{ t('professional.states.empty') }}
                 </p>
               </section>
 
               <section class="pro-panel">
                 <div class="pro-panel-heading">
-                  <div>
-                    <p class="pro-eyebrow">{{ t('professional.overview.marketEyebrow') }}</p>
-                    <h3>{{ t('professional.sections.materials') }}</h3>
-                  </div>
-                  <RouterLink class="pro-text-link" :to="{ name: 'listings' }">{{
-                    t('professional.actions.viewAll')
-                  }}</RouterLink>
+                  <h3>Mes annonces</h3>
+                  <RouterLink class="pro-text-link" :to="sectionLink('listings')">Tout voir</RouterLink>
                 </div>
-                <p v-if="availableCount !== null" class="pro-panel-message">{{ availableCount }} annonce(s) disponible(s).</p>
-                <p v-else class="pro-panel-message">Impossible de charger les annonces.</p>
+                <p v-if="overviewLoading" class="pro-panel-message">Chargement des annonces...</p>
+                <p v-else-if="listingsError" class="pro-panel-message" role="alert">Impossible de charger vos annonces.</p>
+                <p v-else-if="!listings.length" class="pro-panel-message">Vous n’avez pas encore d’annonce.</p>
+                <ul v-else class="pro-compact-list">
+                  <li v-for="item in listings.slice(0, 3)" :key="item.ID">
+                    <span class="pro-compact-copy">
+                      <strong>{{ item.title }}</strong>
+                      <small>{{ t('particular.listings.states.' + item.status) }}</small>
+                    </span>
+                  </li>
+                </ul>
+              </section>
+
+              <section class="pro-panel">
+                <div class="pro-panel-heading">
+                  <h3>Mes retraits en conteneur</h3>
+                  <RouterLink class="pro-text-link" :to="sectionLink('containers')">Tout voir</RouterLink>
+                </div>
+                <p v-if="overviewLoading" class="pro-panel-message">Chargement des retraits...</p>
+                <p v-else-if="depositsError" class="pro-panel-message" role="alert">Impossible de charger vos retraits.</p>
+                <p v-else-if="!reservedDeposits.length" class="pro-panel-message">Vous n’avez aucun retrait réservé.</p>
+                <ul v-else class="pro-compact-list">
+                  <li v-for="item in reservedDeposits.slice(0, 3)" :key="item.ID">
+                    <span class="pro-compact-copy">
+                      <strong>{{ item.description }}</strong>
+                      <small>{{ item.container }}</small>
+                    </span>
+                  </li>
+                </ul>
+              </section>
+
+              <section class="pro-panel">
+                <div class="pro-panel-heading">
+                  <h3>Campagnes en cours</h3>
+                  <RouterLink class="pro-text-link" :to="sectionLink('campaigns')">Tout voir</RouterLink>
+                </div>
+                <p v-if="projectError" class="pro-panel-message" role="alert">Impossible de charger les campagnes.</p>
+                <p v-else-if="!activeCampaigns.length" class="pro-panel-message">Aucune campagne en cours.</p>
+                <ul v-else class="pro-compact-list">
+                  <li v-for="project in activeCampaigns.slice(0, 3)" :key="project.ID">
+                    <span class="pro-compact-copy">
+                      <strong>{{ project.titre }}</strong>
+                      <small>Jusqu’au {{ new Date(project.sponsorise_jusqua).toLocaleDateString('fr-FR') }}</small>
+                    </span>
+                  </li>
+                </ul>
               </section>
             </div>
           </template>

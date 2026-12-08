@@ -224,7 +224,12 @@ func ChangerStatutFormation(c *gin.Context) {
 		if result.RowsAffected == 0 {
 			return gorm.ErrRecordNotFound
 		}
-		return tx.Model(&models.Reservation{}).Where("type_activite = ? AND activite_id = ? AND statut IN ?", "offering", f.ID, []string{"confirmed", "waiting"}).Update("statut", "cancelled").Error
+		for _, inscription := range inscrits {
+			if err := rembourserReservation(tx, inscription); err != nil {
+				return err
+			}
+		}
+		return tx.Model(&models.Reservation{}).Where("type_activite = ? AND activite_id = ? AND statut IN ?", "offering", f.ID, []string{"confirmed", "waiting"}).Updates(map[string]interface{}{"statut": "cancelled"}).Error
 	})
 	if err != nil {
 		c.JSON(500, gin.H{"error": "Impossible d'annuler la formation"})

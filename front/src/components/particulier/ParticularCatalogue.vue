@@ -1,10 +1,13 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
+import { useCartStore } from '../../stores/cart'
 import { useI18n } from 'vue-i18n'
 import { dateInDays } from './local'
 
 const props = defineProps({
   demo: Boolean,
+  publicMode: Boolean,
   token: { type: String, default: null },
   bookings: { type: Array, required: true },
   saveBookings: { type: Function, required: true },
@@ -14,6 +17,7 @@ const props = defineProps({
 })
 const { t, n, d } = useI18n()
 const kinds = ['workshop', 'training', 'event', 'service']
+const visibleKinds = computed(() => props.publicMode ? kinds.filter((item) => item !== 'service') : kinds)
 const samples = kinds.map((kind, index) => ({
   id: 'demo-' + kind,
   kind,
@@ -37,6 +41,9 @@ const feedback = ref('')
 const storageError = ref(false)
 const paymentPreview = ref(null)
 const saving = ref(false)
+const cart = useCartStore()
+const cartMessage = ref('')
+const cartActivity = ref(null)
 
 function title(activity) {
   return activity.titleKey ? t('particular.catalogue.samples.' + activity.titleKey) : activity.title
@@ -58,7 +65,7 @@ const visible = computed(() => {
 
 async function read(path, token, signal) {
   const response = await fetch('/api/' + path, {
-    headers: { Authorization: 'Bearer ' + token },
+    headers: token ? { Authorization: 'Bearer ' + token } : {},
     signal,
   })
   if (response.status === 401 || response.status === 403) return { state: 'restricted' }
@@ -95,7 +102,7 @@ watch(
       loadState.value = 'ready'
       return
     }
-    if (!token) {
+    if (!token && !props.publicMode) {
       loadState.value = 'restricted'
       return
     }
@@ -121,6 +128,7 @@ watch(
           sourceId: item.ID,
           title: item.nom,
           description: item.description,
+          image: item.image_illustration,
           category,
           kind: ['training', 'workshop', 'event'].includes(item.type)
             ? item.type
@@ -134,7 +142,7 @@ watch(
       })
 
     activities.value = [
-      ...offeringsList,
+      ...offeringsList.filter((item) => visibleKinds.value.includes(item.kind)),
       ...(events.data || []).map((item) => ({
         id: 'event-' + item.ID,
         source: 'event',
@@ -207,7 +215,9 @@ async function reserve(activity) {
     feedback.value = result?.statut === 'waiting' ? 'waitingSaved' : 'reservationSaved'
   } catch (error) {
     feedback.value =
-      error.message === 'Activité complète'
+      error.message === 'Cette activité a déjà commencé'
+        ? 'activityStarted'
+        : error.message === 'Activité complète'
         ? 'full'
         : error.message === 'Vous avez déjà réservé'
           ? 'alreadyBooked'
@@ -216,10 +226,21 @@ async function reserve(activity) {
     saving.value = false
   }
 }
+async function addToCart(activity) {
+  cartMessage.value = ''
+  cartActivity.value = activity.id
+  try {
+    await cart.addFormation(activity.sourceId)
+    cartMessage.value = 'Activité ajoutée au panier.'
+  } catch {
+    cartMessage.value = 'Impossible d’ajouter cette activité. Elle est peut-être complète ou déjà réservée.'
+  }
+}
+
 </script>
 
 <template>
-  <p>{{ t('particular.overview.catalogue') }}</p>
+  <p v-if="!publicMode">{{ t('particular.overview.catalogue') }}</p>
   <p v-if="loadState === 'loading'" class="p-notice" role="status">
     {{ t('particular.catalogue.loading') }}
   </p>
@@ -238,12 +259,12 @@ async function reserve(activity) {
   <template v-else>
     <p v-if="warning" class="p-notice" role="status">{{ t('particular.catalogue.' + warning) }}</p>
     <div class="p-filters">
-      <label>{{ t('particular.search') }} <input v-model="search" type="search" /></label>
+      <label>{{ t('particular.search') }} <input v-model="search" type="search" :placeholder="publicMode ? 'Recherchez des ateliers, formations ou événements' : ''" /></label>
       <label
         >{{ t('particular.catalogue.type') }}
         <select v-model="kind">
           <option value="">{{ t('particular.all') }}</option>
-          <option v-for="item in kinds" :value="item" :key="item">
+          <option v-for="item in visibleKinds" :value="item" :key="item">
             {{ t('particular.catalogue.kinds.' + item) }}
           </option>
         </select>
@@ -261,6 +282,7 @@ async function reserve(activity) {
       <li v-for="activity in visible" :key="activity.id">
         <details class="p-card p-details">
           <summary>
+            <img v-if="activity.image" class="activity-image" :src="activity.image" alt="" />
             <span class="p-chip">{{ t('particular.catalogue.kinds.' + activity.kind) }}</span>
             <strong>{{ title(activity) }}</strong>
             <span>{{ dateLabel(activity.startsAt) }} · {{ activity.location || '-' }}</span>
@@ -333,34 +355,37 @@ async function reserve(activity) {
               </button>
             </div>
           </template>
+          <p v-if="publicMode && !token" class="p-notice">
+            <RouterLink :to="{ name: 'login', query: { redirect: '/annonces?section=evenements' } }">Connectez-vous pour réserver</RouterLink>
+          </p>
           <p
             v-if="!demo && bookings.find((item) => item.id === activity.id)?.status === 'waiting'"
             class="p-notice"
           >
             {{ t('particular.catalogue.waiting') }}
           </p>
-          <div v-if="!demo && (activity.price === 0 || isBooked(activity.id))" class="p-actions">
-            <button
-              class="p-button"
-              type="button"
-              :disabled="saving || reservationsLoading || reservationsError"
-              @click="reserve(activity)"
-            >
-              {{
-                t(
-                  isBooked(activity.id)
-                    ? 'particular.catalogue.cancelBooking'
-                    : 'particular.catalogue.book',
-                )
-              }}
+          <div v-if="!demo && token" class="p-actions">
+            <button v-if="activity.price > 0 && !isBooked(activity.id)" class="p-button" type="button" @click="addToCart(activity)">Ajouter au panier</button>
+            <button v-else class="p-button" type="button" :disabled="saving || reservationsLoading || reservationsError" @click="reserve(activity)">
+              {{ t(isBooked(activity.id) ? 'particular.catalogue.cancelBooking' : 'particular.catalogue.book') }}
             </button>
           </div>
-          <p v-else-if="!demo" class="p-notice">
-            {{ t('particular.catalogue.paymentUnavailable') }}
-          </p>
+          <p v-if="cartMessage && cartActivity === activity.id" role="status">{{ cartMessage }} <RouterLink :to="{ name: 'cart' }">Voir le panier</RouterLink></p>
         </details>
       </li>
     </ul>
     <p v-else class="p-card">{{ t('particular.catalogue.empty') }}</p>
   </template>
 </template>
+
+<style scoped>
+.activity-image {
+  display: inline-block;
+  width: 112px;
+  max-width: 30%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 4px;
+  vertical-align: middle;
+}
+</style>

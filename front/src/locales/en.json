@@ -180,6 +180,16 @@
     "saveLocalDraft": "Save local draft",
     "confirmDeleteDraft": "Delete this draft from this device?",
     "overview": "Find your team’s activities and content here.",
+    "dashboard": {
+      "advice": "Recent tips and news",
+      "manage": "Manage tips",
+      "noAdvice": "No tips or news yet.",
+      "viewReports": "View reports",
+      "reportsError": "Unable to load reports.",
+      "oneReport": "1 report to review.",
+      "pendingReports": "{count} reports to review.",
+      "noReports": "No reports to review."
+    },
     "loading": "Loading data…",
     "retry": "Retry",
     "api": {
@@ -194,7 +204,9 @@
       "planning": "Schedule",
       "advice": "Tips and news",
       "moderation": "Moderation",
-      "validation": "Training approval"
+      "validation": "Training approval",
+      "check": "Check service - drop-offs",
+      "promotions": "Project promotion review"
     },
     "descriptions": {
       "training": "Prepare sessions, follow their approval and view registrations.",
@@ -371,11 +383,14 @@
       "next": "Next",
       "finish": "Finish",
       "steps": {
-        "overview": "Welcome to your space. Use the menu to access each section.",
-        "training": "Prepare sessions and follow approval and registrations.",
-        "planning": "Review activities by day, week or month.",
-        "advice": "Write and categorise tips and news.",
-        "moderation": "Review reports and find the history of actions."
+        "overview": "See recent activities and shortcuts to your work sections.",
+        "training": "Create a course, workshop or event, save a draft or send it for approval, then follow decisions and registrations.",
+        "planning": "Use the calendar in day, week or month view, then open an activity to see its details.",
+        "advice": "Write and manage tips and news published for the community.",
+        "moderation": "Review reports, remove inappropriate messages, and lock or delete a discussion. Only the author can edit their message.",
+        "validation": "Review pending courses and approve or reject them with a reason. Staff members can also approve courses.",
+        "check": "Review drop-off requests, inspect the item, then approve or reject it. Approved items become available to professionals.",
+        "promotions": "Review project promotion requests. Once approved, the professional can add the campaign to the cart and pay for it."
       }
     },
     "validation": {
@@ -433,10 +448,26 @@
       "listings": "My listings",
       "deposits": "Container drop-offs",
       "advice": "Tips",
+      "events": "Workshops and events",
       "catalogue": "Catalogue",
       "planning": "My schedule",
       "score": "Upcycling Score",
       "profile": "My information"
+    },
+    "dashboard": {
+      "activities": "My activities",
+      "activitiesHelp": "Find your booked courses, workshops and events.",
+      "discover": "Discover events",
+      "noActivities": "You have not booked any activities yet.",
+      "activity": "Activity",
+      "waiting": "Waiting list",
+      "confirmed": "Booked",
+      "planning": "View my calendar",
+      "listings": "My listings",
+      "deposits": "My container deposits",
+      "seeAll": "View all",
+      "noListings": "You have no listings yet.",
+      "noDeposits": "You have no deposits yet."
     },
     "overview": {
       "listings": "Prepare and find your donation or sale listings.",
@@ -547,6 +578,7 @@
       "cancelBooking": "Cancel my booking",
       "reservationSaved": "Your booking has been updated.",
       "reservationError": "Unable to update the booking. Please try again.",
+      "activityStarted": "This activity has already started and the booking can no longer be cancelled.",
       "reservationsError": "Unable to load your bookings.",
       "full": "This activity is fully booked.",
       "alreadyBooked": "You have already booked this activity.",
@@ -576,9 +608,6 @@
       "saved": "In your favourites",
       "addFavourite": "Add to favourites",
       "removeFavourite": "Remove from favourites",
-      "share": "Share this tip",
-      "shareLink": "Tip link",
-      "copied": "Link copied.",
       "back": "Back to tips",
       "articles": {
         "metal": {
@@ -631,12 +660,12 @@
       "next": "Next",
       "finish": "Finish",
       "steps": {
-        "overview": "Use your account menu to find requests and activities.",
-        "listings": "Under My listings, prepare the description and photos of an item to donate or sell.",
-        "deposits": "Under Container drop-offs, prepare a request and find the codes and deadline after approval.",
-        "advice": "Under Tips, find articles by category and view your favourites.",
-        "catalogue": "Open a catalogue entry to see the date, location and price of an activity.",
-        "planning": "Under My schedule, choose a date and view the corresponding day, week or month.",
+        "overview": "Find your recent activities, listings and drop-off requests. Use Discover events to open the workshops and courses.",
+        "listings": "Create a donation or sale listing, save it as a draft or send it for approval, then follow its status under My listings.",
+        "deposits": "Prepare a drop-off request and follow the Check service decision. If it is accepted, the code and deadline appear on the request.",
+        "events": "Open Events from Listings to find workshops, courses and events. Check the details and book; paid activities go through the cart. Find bookings in your schedule and paid purchases under My purchases.",
+        "advice": "Browse tips on the home page. Open one to read it and add it to your favourites; find saved tips here.",
+        "planning": "View your activities and drop-off deadlines by day, week or month. Select an activity to see its details.",
         "score": "Under Upcycling Score, see your points, badge and reuse figures."
       }
     },
@@ -875,6 +904,23 @@
     "intro": "Find materials to transform, your collections and projects that give objects a second life.",
     "sectionLabel": "YOUR SPACE",
     "navigation": "Professional space navigation",
+    "tutorial": {
+      "open": "Take the tour",
+      "progress": "Step {current} of {total}",
+      "skip": "Skip",
+      "previous": "Previous",
+      "next": "Next",
+      "finish": "Finish",
+      "steps": {
+        "overview": { "title": "Overview", "text": "See a summary of your projects, listings, reserved collections and active campaigns." },
+        "marketplace": { "title": "Listings and events", "text": "Use Listings to search for objects to buy or donate. Open Events to find workshops and courses; purchases and paid activities go through the cart." },
+        "listings": { "title": "My listings", "text": "Create and follow your donation or sale listings, and check their approval status." },
+        "containers": { "title": "Container collections", "text": "Reserve available items, find your reservations and use the displayed codes to confirm collection." },
+        "projects": { "title": "Upcycling projects", "text": "Present your work with photos and steps, track its impact and publish it. You can also request a promotion." },
+        "campaigns": { "title": "Advertising campaigns", "text": "After your request is approved, choose a project here. The campaign is added to your cart and starts after payment; its invoice stays in your account." },
+        "account": { "title": "My account", "text": "Find your wallet, purchases and invoices in your profile, along with your professional subscription and contracts." }
+      }
+    },
     "sections": {
       "overview": "Overview",
       "materials": "Available objects",
