@@ -59,7 +59,7 @@ func envoyerFactures() {
 			log.Print("Adresse invalide pour la facture ", facture.ID)
 			continue
 		}
-		pdf, err := genererFacturePDF(context.Background(), facture)
+		pdf, err := obtenirFacturePDF(context.Background(), facture)
 		if err != nil {
 			log.Print("Génération PDF impossible pour la facture ", facture.ID, " : ", err)
 			continue
