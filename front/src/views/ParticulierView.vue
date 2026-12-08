@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../stores/auth'
 import ParticularDeposits from '../components/particulier/ParticularDeposits.vue'
 import ParticularListings from '../components/particulier/ParticularListings.vue'
-import ParticularCatalogue from '../components/particulier/ParticularCatalogue.vue'
+import ParticularOverview from '../components/particulier/ParticularOverview.vue'
 import ParticularAdvice from '../components/particulier/ParticularAdvice.vue'
 import ParticularPlanning from '../components/particulier/ParticularPlanning.vue'
 import ParticularScore from '../components/particulier/ParticularScore.vue'
@@ -19,7 +19,7 @@ const route = useRoute()
 const router = useRouter()
 const canDemo = import.meta.env.DEV
 const demo = computed(() => canDemo && route.query.demo === '1')
-const sections = ['overview', 'listings', 'deposits', 'advice', 'catalogue', 'planning', 'score']
+const sections = ['overview', 'listings', 'deposits', 'advice', 'planning', 'score']
 const section = computed(() =>
   sections.includes(route.query.section) ? route.query.section : 'overview',
 )
@@ -55,6 +55,7 @@ async function loadReservations() {
       id: item.type + '-' + item.activite_id,
       reservationId: item.id,
       status: item.statut,
+      confirmedAt: item.confirmee_le,
       title: item.titre,
       description: item.description,
       startsAt: item.date,
@@ -93,7 +94,7 @@ watch(
     reservations.value = []
     reservationsError.value = false
     reservationsLoading.value = false
-    if (!demo.value && ['catalogue', 'planning'].includes(section.value)) loadReservations()
+    if (!demo.value && ['overview', 'planning'].includes(section.value)) loadReservations()
   },
   { immediate: true },
 )
@@ -174,7 +175,7 @@ watch(section, async () => {
             :aria-current="section === item ? 'page' : null"
             :class="{ 'p-current': section === item }"
           >
-            {{ t('particular.sections.' + item) }}
+            {{ item === 'advice' ? 'Mes conseils favoris' : t('particular.sections.' + item) }}
           </RouterLink>
         </nav>
 
@@ -184,37 +185,19 @@ watch(section, async () => {
           class="p-section"
           aria-labelledby="particular-section-heading"
         >
-          <h2 id="particular-section-heading">{{ t('particular.sections.' + section) }}</h2>
+          <h2 id="particular-section-heading">{{ section === 'advice' ? 'Mes conseils favoris' : t('particular.sections.' + section) }}</h2>
 
-          <ul v-if="section === 'overview'" class="p-overview p-grid">
-            <li v-for="item in sections.slice(1)" :key="item" class="p-card">
-              <h3>
-                <RouterLink
-                  :to="{
-                    name: 'particular-space',
-                    query: { section: item, demo: demo ? '1' : undefined },
-                  }"
-                >
-                  {{ t('particular.sections.' + item) }}
-                </RouterLink>
-              </h3>
-              <p>{{ t('particular.overview.' + item) }}</p>
-            </li>
-          </ul>
-
+          <ParticularOverview
+            v-if="section === 'overview'"
+            :token="auth.token"
+            :bookings="visibleBookings"
+            :loading="reservationsLoading"
+            :error="reservationsError"
+            :demo="demo"
+          />
           <ParticularListings v-else-if="section === 'listings'" />
           <ParticularDeposits v-else-if="section === 'deposits'" />
           <ParticularAdvice v-else-if="section === 'advice'" :key="workspaceKey" />
-          <ParticularCatalogue
-            v-else-if="section === 'catalogue'"
-            :demo="demo"
-            :token="auth.token"
-            :bookings="visibleBookings"
-            :save-bookings="saveBookings"
-            :change-reservation="changeReservation"
-            :reservations-loading="reservationsLoading"
-            :reservations-error="reservationsError"
-          />
           <ParticularPlanning
             v-else-if="section === 'planning'"
             :demo="demo"

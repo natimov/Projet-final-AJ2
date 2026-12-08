@@ -8,7 +8,7 @@ const { t } = useI18n()
 const dialog = ref(null)
 const stepHeading = ref(null)
 const step = ref(0)
-const steps = ['overview', 'listings', 'deposits', 'advice', 'catalogue', 'planning', 'score']
+const steps = ['overview', 'listings', 'deposits', 'events', 'advice', 'planning', 'score']
 const current = computed(() => steps[step.value])
 
 function open() {

@@ -3,38 +3,29 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../../stores/auth'
 
+const props = defineProps({ section: { type: String, default: 'all' } })
 const { t, n, locale } = useI18n()
 const auth = useAuthStore()
 const items = ref([])
+const transactions = ref([])
 const pendingItems = computed(() => items.value.filter((item) => item.status === 'pending'))
 const approvedItems = computed(() => items.value.filter((item) => item.status === 'approved' && item.type === 'sale'))
-const latestSales = computed(() => items.value
-  .filter((item) => item.status === 'sold' && item.type === 'sale')
-  .sort((first, second) => saleTime(second) - saleTime(first))
-  .slice(0, 5))
 const error = ref(false)
 const loading = ref(false)
 const reasons = ref({})
-
-function saleTime(item) {
-  return new Date(item.vendu_le || item.UpdatedAt || item.updated_at || item.CreatedAt || 0).getTime()
-}
-
-function saleDate(item) {
-  const date = new Date(saleTime(item))
-  if (Number.isNaN(date.getTime()) || !saleTime(item)) return ''
-  return new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(date)
-}
 
 async function load() {
   loading.value = true
   error.value = false
   try {
-    const response = await fetch('/api/admin/annonces', {
+    const path = props.section === 'sales' ? '/api/admin/transactions' : '/api/admin/annonces'
+    const response = await fetch(path, {
       headers: { Authorization: 'Bearer ' + auth.token },
     })
     if (!response.ok) throw new Error()
-    items.value = await response.json()
+    const data = await response.json()
+    if (props.section === 'sales') transactions.value = data
+    else items.value = data
   } catch {
     error.value = true
   } finally {
@@ -67,11 +58,11 @@ onMounted(load)
 
 <template>
   <section class="annonces-admin">
-    <h2>{{ t('particular.listings.adminTitle') }}</h2>
+    <h2>{{ props.section === 'sales' ? t('particular.listings.recentSalesTitle') : t('particular.listings.adminTitle') }}</h2>
     <p v-if="loading">{{ t('particular.listings.loading') }}</p>
     <p v-if="error" role="alert">{{ t('particular.listings.adminError') }}</p>
-    <p v-if="!loading && !error && !pendingItems.length">Aucune annonce en attente de validation.</p>
-    <article v-for="item in pendingItems" :key="item.ID" class="annonce-admin">
+    <p v-if="props.section !== 'sales' && !loading && !error && !pendingItems.length">Aucune annonce en attente de validation.</p>
+    <article v-for="item in (props.section === 'sales' ? [] : pendingItems)" :key="item.ID" class="annonce-admin">
       <h3>{{ item.title }}</h3>
       <p>
         {{ t('particular.listings.states.' + item.status) }} · {{ item.location }} ·
@@ -113,7 +104,7 @@ onMounted(load)
         </div>
       </div>
     </article>
-    <section v-if="approvedItems.length" class="annonces-approved">
+    <section v-if="props.section !== 'sales' && approvedItems.length" class="annonces-approved">
       <h3>{{ t('particular.listings.approvedTitle') }}</h3>
       <article v-for="item in approvedItems" :key="item.ID" class="annonce-admin">
         <h4>{{ item.title }}</h4>
@@ -123,16 +114,14 @@ onMounted(load)
         </button>
       </article>
     </section>
-    <section v-if="!loading && !error" class="annonces-sales">
-      <h3>{{ t('particular.listings.recentSalesTitle') }}</h3>
-      <p v-if="!latestSales.length">{{ t('particular.listings.noRecentSales') }}</p>
-      <article v-for="item in latestSales" :key="item.ID" class="annonce-admin">
-        <h4>{{ item.title }}</h4>
-        <p>{{ t('particular.listings.author') }} {{ item.author || t('particular.listings.unknownAuthor') }} · {{ item.location }}</p>
-        <p>
-          {{ n(item.price, { style: 'currency', currency: 'EUR' }) }}
-          <span v-if="saleDate(item)">{{ t('particular.listings.soldOn') }} {{ saleDate(item) }}</span>
-        </p>
+    <section v-if="props.section === 'sales' && !loading && !error" class="annonces-sales">
+      <p v-if="!transactions.length">Aucune transaction enregistrée.</p>
+      <article v-for="item in transactions" :key="item.id" class="annonce-admin">
+        <h3>{{ item.titre }}</h3>
+        <p>{{ item.type }}</p>
+        <p>Auteur : {{ item.auteur || 'Non renseigné' }}</p>
+        <p>Acheteur : {{ item.acheteur || 'Non renseigné' }}</p>
+        <p>{{ n(item.prix, { style: 'currency', currency: 'EUR' }) }} · {{ new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(item.date)) }}</p>
       </article>
     </section>
   </section>

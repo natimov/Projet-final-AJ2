@@ -180,6 +180,16 @@
     "saveLocalDraft": "Enregistrer le brouillon local",
     "confirmDeleteDraft": "Supprimer ce brouillon de cet appareil ?",
     "overview": "Retrouvez les activités et les contenus de votre équipe.",
+    "dashboard": {
+      "advice": "Conseils et actualités récents",
+      "manage": "Gérer les conseils",
+      "noAdvice": "Aucun conseil ou actualité pour le moment.",
+      "viewReports": "Voir les signalements",
+      "reportsError": "Impossible de charger les signalements.",
+      "oneReport": "1 signalement à traiter.",
+      "pendingReports": "{count} signalements à traiter.",
+      "noReports": "Aucun signalement à traiter."
+    },
     "loading": "Chargement des données…",
     "retry": "Réessayer",
     "api": {
@@ -194,7 +204,9 @@
       "planning": "Planning",
       "advice": "Conseils et actualités",
       "moderation": "Modération",
-      "validation": "Validation des formations"
+      "validation": "Validation des formations",
+      "check": "Service Check - dépôts",
+      "promotions": "Mises en avant des projets"
     },
     "descriptions": {
       "training": "Préparer les sessions, suivre leur validation et consulter les inscriptions.",
@@ -371,11 +383,14 @@
       "next": "Suivant",
       "finish": "Terminer",
       "steps": {
-        "overview": "Bienvenue dans votre espace. Le menu donne accès aux différentes rubriques.",
-        "training": "Préparez vos sessions et suivez leur validation ainsi que les inscriptions.",
-        "planning": "Consultez les activités par jour, semaine ou mois.",
-        "advice": "Rédigez et classez les conseils et actualités.",
-        "moderation": "Examinez les signalements et retrouvez l’historique des actions."
+        "overview": "Retrouvez les activités récentes et les raccourcis vers vos rubriques de travail.",
+        "training": "Créez des formations, ateliers ou événements, enregistrez un brouillon ou envoyez-le en validation. Suivez les décisions et les inscriptions.",
+        "planning": "Consultez le calendrier, passez du jour à la semaine ou au mois, puis ouvrez une activité pour voir ses détails.",
+        "advice": "Rédigez et gérez les conseils et actualités publiés pour la communauté.",
+        "moderation": "Consultez les signalements, supprimez les messages inappropriés et verrouillez ou supprimez une discussion. Seul l’auteur peut modifier son message.",
+        "validation": "Examinez les formations en attente et acceptez-les ou refusez-les avec un motif. Les salariés peuvent aussi valider des formations.",
+        "check": "Examinez les demandes de dépôt, vérifiez l’objet puis acceptez ou refusez. Les objets acceptés deviennent disponibles pour les professionnels.",
+        "promotions": "Examinez les demandes de mise en avant des projets. Après acceptation, le professionnel peut ajouter sa campagne au panier et la payer."
       }
     },
     "validation": {
@@ -433,10 +448,26 @@
       "listings": "Mes annonces",
       "deposits": "Dépôts en conteneur",
       "advice": "Conseils",
+      "events": "Ateliers et événements",
       "catalogue": "Catalogue",
       "planning": "Mon planning",
       "score": "Upcycling Score",
       "profile": "Mes informations"
+    },
+    "dashboard": {
+      "activities": "Mes activités",
+      "activitiesHelp": "Retrouvez vos formations, ateliers et événements réservés.",
+      "discover": "Découvrir les événements",
+      "noActivities": "Vous n’avez pas encore réservé d’activité.",
+      "activity": "Activité",
+      "waiting": "Liste d’attente",
+      "confirmed": "Réservée",
+      "planning": "Voir mon planning",
+      "listings": "Mes annonces",
+      "deposits": "Mes dépôts en conteneur",
+      "seeAll": "Tout voir",
+      "noListings": "Vous n’avez pas encore d’annonce.",
+      "noDeposits": "Vous n’avez pas encore de dépôt."
     },
     "overview": {
       "listings": "Préparez et retrouvez vos annonces de don ou de vente.",
@@ -547,6 +578,7 @@
       "cancelBooking": "Annuler ma réservation",
       "reservationSaved": "Votre réservation a été mise à jour.",
       "reservationError": "Impossible de modifier la réservation. Réessayez.",
+      "activityStarted": "Cette activité a déjà commencé : la réservation ne peut plus être annulée.",
       "reservationsError": "Impossible de charger vos réservations.",
       "full": "Cette activité est complète.",
       "alreadyBooked": "Vous avez déjà réservé cette activité.",
@@ -576,9 +608,6 @@
       "saved": "Dans vos favoris",
       "addFavourite": "Ajouter aux favoris",
       "removeFavourite": "Retirer des favoris",
-      "share": "Partager ce conseil",
-      "shareLink": "Lien du conseil",
-      "copied": "Lien copié.",
       "back": "Retour aux conseils",
       "articles": {
         "metal": {
@@ -631,12 +660,12 @@
       "next": "Suivant",
       "finish": "Terminer",
       "steps": {
-        "overview": "Utilisez le menu de votre espace pour retrouver vos démarches et vos activités.",
-        "listings": "Dans Mes annonces, préparez la description et les photos d’un objet à donner ou à vendre.",
-        "deposits": "Dans Dépôts en conteneur, préparez votre demande et retrouvez les codes et la date limite après validation.",
-        "advice": "Dans Conseils, recherchez des articles par catégorie et retrouvez vos favoris.",
-        "catalogue": "Ouvrez une fiche du catalogue pour connaître la date, le lieu et le prix d’une activité.",
-        "planning": "Dans Mon planning, choisissez une date et affichez la journée, la semaine ou le mois correspondant.",
+        "overview": "Retrouvez vos activités réservées, vos annonces et vos dépôts récents. Le bouton Découvrir les événements ouvre les ateliers et formations.",
+        "listings": "Créez une annonce de don ou de vente, gardez-la en brouillon ou envoyez-la en validation, puis suivez son état dans Mes annonces.",
+        "deposits": "Préparez une demande de dépôt et suivez la décision du service Check. Si elle est acceptée, retrouvez le code et le délai affichés sur la demande.",
+        "events": "Dans Annonces, ouvrez Événements pour trouver des ateliers, formations et événements. Consultez la fiche et réservez ; les activités payantes passent par le panier. Retrouvez vos réservations dans le planning et vos achats payés dans Mes achats.",
+        "advice": "Les conseils se découvrent sur l’accueil. Ouvrez-en un pour le lire et l’ajouter aux favoris ; retrouvez vos favoris ici.",
+        "planning": "Consultez vos activités et les dates limites de dépôt par jour, semaine ou mois. Cliquez sur une activité pour voir ses détails.",
         "score": "Dans Upcycling Score, consultez vos points, votre badge et vos indicateurs de réemploi."
       }
     },
@@ -877,6 +906,23 @@
     "intro": "Retrouvez les matières à transformer, vos retraits et les projets qui donnent une seconde vie aux objets.",
     "sectionLabel": "VOTRE ESPACE",
     "navigation": "Navigation de l’espace professionnel",
+    "tutorial": {
+      "open": "Guide de visite",
+      "progress": "Étape {current} sur {total}",
+      "skip": "Passer",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "finish": "Terminer",
+      "steps": {
+        "overview": { "title": "Vue d’ensemble", "text": "Retrouvez un résumé de vos projets, annonces, retraits réservés et campagnes en cours." },
+        "marketplace": { "title": "Annonces et événements", "text": "Depuis Annonces, recherchez des objets à vendre ou à donner. Ouvrez l’onglet Événements pour trouver des ateliers et des formations ; les achats et activités payantes passent par le panier." },
+        "listings": { "title": "Mes annonces", "text": "Créez et suivez vos annonces de don ou de vente, et consultez leur état de validation." },
+        "containers": { "title": "Retraits en conteneur", "text": "Réservez les objets disponibles, retrouvez vos réservations et utilisez les codes affichés pour confirmer leur récupération." },
+        "projects": { "title": "Projets d’upcycling", "text": "Présentez vos réalisations avec des photos et des étapes, suivez leur impact et publiez-les. Vous pouvez aussi demander une mise en avant." },
+        "campaigns": { "title": "Campagnes publicitaires", "text": "Après acceptation de votre demande, choisissez un projet ici. La campagne est ajoutée au panier et démarre après le paiement ; sa facture reste dans votre compte." },
+        "account": { "title": "Mon compte", "text": "Dans votre profil, retrouvez le portefeuille, vos achats et factures, ainsi que l’abonnement et les contrats professionnels." }
+      }
+    },
     "sections": {
       "overview": "Vue d’ensemble",
       "materials": "Objets disponibles",

@@ -104,7 +104,7 @@ func CreateReservation(c *gin.Context) {
 		}
 		if recherche.Error == nil {
 			reservation = existante
-			return tx.Model(&reservation).Updates(map[string]interface{}{"statut": statut, "confirmee_le": confirmee}).Error
+			return tx.Model(&reservation).Updates(map[string]interface{}{"statut": statut, "confirmee_le": confirmee, "montant_paye_centimes": 0}).Error
 		}
 		reservation = models.Reservation{UtilisateurID: utilisateur.ID, TypeActivite: donnees.Type, ActiviteID: donnees.ActiviteID, Statut: statut, ConfirmeeLe: confirmee}
 		return tx.Create(&reservation).Error
@@ -118,7 +118,7 @@ func CreateReservation(c *gin.Context) {
 		case "complet":
 			c.JSON(http.StatusConflict, gin.H{"error": "Activité complète"})
 		case "paiement":
-			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Paiement indisponible"})
+			c.JSON(http.StatusConflict, gin.H{"error": "Ajoutez cette activité au panier"})
 		case "terminee":
 			c.JSON(http.StatusConflict, gin.H{"error": "Les inscriptions à cette activité sont terminées"})
 		default:
@@ -144,8 +144,21 @@ func CancelReservation(c *gin.Context) {
 		if err := tx.Where("id = ? AND utilisateur_id = ? AND statut IN ?", id, utilisateur.ID, []string{"confirmed", "waiting"}).First(&reservation).Error; err != nil {
 			return err
 		}
+		if reservation.MontantPayeCentimes > 0 {
+			var prestation models.Prestation
+			if err := tx.First(&prestation, reservation.ActiviteID).Error; err != nil {
+				return err
+			}
+			debut, err := time.ParseInLocation("2006-01-02T15:04", prestation.Date, time.Local)
+			if err != nil || !debut.After(time.Now()) {
+				return errors.New("commencee")
+			}
+		}
 		etaitConfirmee := reservation.Statut == "confirmed"
-		if err := tx.Model(&reservation).Update("statut", "cancelled").Error; err != nil {
+		if err := rembourserReservation(tx, reservation); err != nil {
+			return err
+		}
+		if err := tx.Model(&reservation).Updates(map[string]interface{}{"statut": "cancelled"}).Error; err != nil {
 			return err
 		}
 		if !etaitConfirmee {
@@ -170,6 +183,10 @@ func CancelReservation(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Réservation introuvable"})
 		return
 	}
+	if err != nil && err.Error() == "commencee" {
+		c.JSON(http.StatusConflict, gin.H{"error": "Cette activité a déjà commencé"})
+		return
+	}
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Impossible d'annuler la réservation"})
 		return
@@ -178,4 +195,15 @@ func CancelReservation(c *gin.Context) {
 		notifier(promue.UtilisateurID, "promotion:"+strconv.Itoa(int(promue.ID))+":"+time.Now().Format(time.RFC3339Nano), "Une place s'est libérée : votre inscription est confirmée.")
 	}
 	c.Status(http.StatusNoContent)
+}
+
+func rembourserReservation(tx *gorm.DB, reservation models.Reservation) error {
+	if reservation.MontantPayeCentimes <= 0 {
+		return nil
+	}
+	compte, err := portefeuille(tx, reservation.UtilisateurID)
+	if err != nil {
+		return err
+	}
+	return tx.Model(&compte).Update("solde_centimes", gorm.Expr("solde_centimes + ?", reservation.MontantPayeCentimes)).Error
 }

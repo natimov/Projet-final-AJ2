@@ -41,7 +41,7 @@ onClickOutside(menu, () => {
       </p>
       <p v-else-if="!cart.articles.length" class="message">Votre panier est vide.</p>
       <ul v-else>
-        <li v-for="article in cart.articles" :key="article.type === 'campagne' ? 'campagne-' + article.projet_id : 'annonce-' + article.annonce_id">
+        <li v-for="article in cart.articles" :key="article.type === 'campagne' ? 'campagne-' + article.projet_id : article.type === 'formation' ? 'formation-' + article.formation_id : 'annonce-' + article.annonce_id">
           <img v-if="article.photos?.length" :src="article.photos[0]" alt="" />
           <span
             ><strong>{{ article.titre || 'Objet indisponible' }}</strong
