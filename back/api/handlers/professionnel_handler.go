@@ -14,10 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gin-gonic/gin"
-	"gorm.io/gorm"
 	"meridian/back/api/database"
 	"meridian/back/api/models"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 func professionnel(c *gin.Context) (models.User, bool) {
@@ -405,7 +406,7 @@ func TelechargerFacture(c *gin.Context) {
 		c.JSON(404, gin.H{"error": "Facture introuvable"})
 		return
 	}
-	pdf, err := genererFacturePDF(c.Request.Context(), facture)
+	pdf, err := obtenirFacturePDF(c.Request.Context(), facture)
 	if err != nil {
 		c.JSON(503, gin.H{"error": "Génération PDF indisponible : vérifiez wkhtmltopdf"})
 		return
